@@ -85,6 +85,7 @@ export const FEATURE_META: { key: string; label: string; desc: string }[] = [
   { key: 'billing', label: 'Billing', desc: 'Plans & subscription' },
   { key: 'team', label: 'Team', desc: 'Agent management' },
   { key: 'settings', label: 'Settings', desc: 'Workspace settings & SMTP' },
+  { key: 'marketing', label: 'Marketing', desc: 'Email & SMS campaigns' },
 ];
 export const PERMISSION_LEVELS = ['none', 'read', 'edit'] as const;
 
@@ -101,6 +102,7 @@ export function defaultPermsForRole(role: string): Record<string, string> {
       billing: 'read',
       team: 'read',
       settings: 'read',
+      marketing: 'edit',
     };
   return {
     inbox: 'edit',
@@ -111,6 +113,7 @@ export function defaultPermsForRole(role: string): Record<string, string> {
     billing: 'none',
     team: 'none',
     settings: 'none',
+    marketing: 'none',
   };
 }
 

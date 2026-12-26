@@ -10,6 +10,7 @@ const { startVoiceWorkers } = require('./voice/context');
 const { startHrmsWorkers } = require('./hrms');
 const { startRdnsWorker } = require('./rdns/scheduler');
 const { startStoresWorker } = require('./stores/worker');
+const { startCampaignWorker } = require('./campaigns/worker');
 const { getIo } = require('./services/socket.service');
 
 /**
@@ -83,6 +84,7 @@ server.listen(port, () => {
   // Reverse DNS watchlist scheduler + forms crawler (RDNS_WORKER=false to disable).
   startRdnsWorker();
   startStoresWorker();
+  startCampaignWorker();
   void startIntegrationWorkers().catch((err: unknown) =>
     logger.error({ err }, 'integration_workers_failed'),
   );

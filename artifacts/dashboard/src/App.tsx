@@ -36,6 +36,7 @@ import { HrSection } from './sections/HrSection'
 import { HrmsAdminPanel } from './sections/HrmsAdminPanel'
 import { RdnsPanel } from './sections/RdnsPanel'
 import { PaymentsSection, fmtMoney as fmtMinorUnits } from './sections/PaymentsSection'
+import { CampaignsSection } from './sections/CampaignsSection'
 import { StoresSection } from './sections/StoresSection'
 import { StoresAdminPanel } from './sections/StoresAdminPanel'
 import { CopilotPanel } from './components/CopilotPanel'
@@ -5199,6 +5200,7 @@ function Dashboard() {
           {section === 'voice'       && <VoiceSection authFetch={authFetch} role={agent?.role || 'agent'} />}
           {section === 'hr'          && <HrSection authFetch={authFetch} role={agent?.role || 'agent'} />}
           {section === 'payments'    && <PaymentsSection authFetch={authFetch} role={agent?.role || 'agent'} />}
+          {section === 'campaigns'   && <CampaignsSection authFetch={authFetch} tenantId={workspaceOverride?.tenantId ?? agent?.tenantId ?? ''} canEdit={can('marketing', 'edit')} onOpenSmtp={() => setSection('smtp')} />}
           {section === 'stores'      && <StoresSection authFetch={authFetch} role={agent?.role || 'agent'} />}
           {section === 'agency'      && <AgencySection authFetch={authFetch} onOpenWorkspace={(id, name) => { setWorkspaceOverride({ tenantId: id, name }); setSection('conversations') }} />}
           {section === 'team'        && <TeamSection />}

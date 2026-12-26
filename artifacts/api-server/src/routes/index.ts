@@ -84,6 +84,10 @@ const storesRouter: IRouter = require('../stores/routes');
 const storesAdminRouter: IRouter = require('../stores/admin');
 const paymentsRouter: IRouter = require('../payments/routes');
 const paymentsPublic: { router: IRouter } = require('../payments/public');
+const campaigns: {
+  router: IRouter;
+  publicRouter: IRouter;
+} = require('../campaigns/routes');
 
 const router: IRouter = Router();
 
@@ -107,6 +111,9 @@ router.use('/agents', agentsRouter);
 // Integrations: public OAuth callback first (no session), then the authenticated API.
 router.use('/integrations', integrations.publicRouter);
 router.use('/integrations', integrations.router);
+// Campaigns: public unsubscribe + SMS replies first, then the signed-in API.
+router.use('/campaigns', campaigns.publicRouter);
+router.use('/campaigns', campaigns.router);
 
 // Public REST API v1 (workspace API keys)
 router.use('/v1', publicApiRouter);

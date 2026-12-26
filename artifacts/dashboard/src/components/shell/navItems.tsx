@@ -18,6 +18,7 @@ import {
   ScrollText,
   Building,
   Shield,
+  Megaphone,
 } from 'lucide-react';
 import type { Section } from '../../lib/dashboardTypes';
 
@@ -80,6 +81,19 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: <Zap size={I} />,
         feature: 'inbox',
         keywords: 'snippets macros templates',
+      },
+    ],
+  },
+  {
+    id: 'marketing',
+    label: 'Marketing',
+    items: [
+      {
+        key: 'campaigns',
+        label: 'Campaigns',
+        icon: <Megaphone size={I} />,
+        feature: 'marketing',
+        keywords: 'email sms marketing newsletter broadcast bulk text twilio',
       },
     ],
   },

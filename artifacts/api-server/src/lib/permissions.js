@@ -24,6 +24,7 @@ const FEATURES = [
   'billing', // plans & subscription
   'team', // agent management
   'settings', // workspace settings (SMTP, domains, etc.)
+  'marketing', // email & SMS campaigns
 ];
 
 const LEVELS = { none: 0, read: 1, edit: 2 };
@@ -47,6 +48,7 @@ function defaultPermissionsForRole(role) {
       billing: 'read',
       team: 'read',
       settings: 'read',
+      marketing: 'edit',
     };
   }
   // agent
@@ -59,6 +61,7 @@ function defaultPermissionsForRole(role) {
     billing: 'none',
     team: 'none',
     settings: 'none',
+    marketing: 'none',
   };
 }
 
