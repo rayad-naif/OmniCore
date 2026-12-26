@@ -38,6 +38,7 @@ export type Section =
   | 'campaigns'
   | 'calendars'
   | 'pos'
+  | 'communities'
   | 'stores'
   | 'custom';
 export type StatusFilter = 'all' | Status;

@@ -21,6 +21,7 @@ import {
   Megaphone,
   CalendarDays,
   ShoppingCart,
+  GraduationCap,
 } from 'lucide-react';
 import type { Section } from '../../lib/dashboardTypes';
 
@@ -104,6 +105,14 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: <Megaphone size={I} />,
         feature: 'marketing',
         keywords: 'email sms marketing newsletter broadcast bulk text twilio',
+      },
+      {
+        key: 'communities',
+        label: 'Communities & Courses',
+        icon: <GraduationCap size={I} />,
+        feature: 'communities',
+        keywords:
+          'community group members forum feed classroom course lessons academy membership skool kajabi leaderboard',
       },
     ],
   },
