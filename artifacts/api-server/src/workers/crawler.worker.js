@@ -28,7 +28,7 @@
  *   await crawlSite({ tenantId, brandId, url, maxDepth: 2, maxPages: 20 });
  */
 
-const cheerio = require('cheerio');
+const html5 = require('../lib/html');
 const { URL } = require('url');
 const { pool } = require('../lib/db');
 const aiService = require('../services/ai.service');
@@ -43,10 +43,6 @@ const REQUEST_TIMEOUT_MS = 12_000;
 const USER_AGENT = 'AtelierOmniCoreBot/1.0 (+https://iratelier.com/bot)';
 
 // HTML elements whose text is included verbatim (beyond <p>)
-const TEXT_SELECTORS = ['p', 'li', 'h1', 'h2', 'h3', 'h4', 'blockquote'].join(
-  ', ',
-);
-
 // Patterns for URLs we should never crawl
 const SKIP_EXTENSIONS =
   /\.(pdf|zip|png|jpg|jpeg|gif|svg|mp4|mp3|css|js|xml|json|ico|woff2?)$/i;
@@ -140,53 +136,39 @@ async function fetchPage(url) {
 // ---------------------------------------------------------------------------
 
 /**
- * Extract readable text from a Cheerio-parsed document.
+ * Extract readable text from a parsed document, removing navigation,
+ * scripts and other noise from it first.
  * Focuses on <p> tags per spec, augmented by headings and list items.
  *
- * @param {CheerioAPI} $
+ * @param {object} doc parse5 document (see lib/html.js)
  * @returns {string}
  */
-function extractText($) {
-  // Remove noise elements
-  $(
-    'script, style, nav, footer, header, aside, form, noscript, iframe, [aria-hidden="true"]',
-  ).remove();
-
-  const parts = [];
-  $(TEXT_SELECTORS).each((_i, el) => {
-    const text = $(el).text().replace(/\s+/g, ' ').trim();
-    if (text.length > 20) parts.push(text);
-  });
-  return parts.join('\n\n');
+function extractText(doc) {
+  html5.stripNoise(doc);
+  return html5.textBlocks(doc).join('\n\n');
 }
 
 /**
  * Extract the page title.
  */
-function extractTitle($) {
-  return (
-    $('meta[property="og:title"]').attr('content') ||
-    $('title').text() ||
-    'Untitled'
-  )
-    .trim()
-    .slice(0, 255);
+function extractTitle(doc) {
+  return (html5.pageTitle(doc) || 'Untitled').trim().slice(0, 255);
 }
 
 /**
  * Resolve and deduplicate internal links from the page.
  * Only follows same-origin URLs.
  *
- * @param {CheerioAPI} $ Cheerio instance
+ * @param {object} doc parse5 document
  * @param {string} baseUrl  The URL of the current page
  * @returns {string[]} Absolute same-origin URLs
  */
-function extractInternalLinks($, baseUrl) {
+function extractInternalLinks(doc, baseUrl) {
   const base = new URL(baseUrl);
   const links = new Set();
 
-  $('a[href]').each((_i, el) => {
-    const href = ($(el).attr('href') || '').trim();
+  html5.linkHrefs(doc).forEach((raw) => {
+    const href = (raw || '').trim();
     if (!href || SKIP_PROTOCOLS.test(href) || SKIP_EXTENSIONS.test(href))
       return;
 
@@ -303,9 +285,9 @@ async function crawlSite({
       const { html, noIndex, noFollow } = await fetchPage(normalised);
       crawled++;
 
-      const $ = cheerio.load(html);
-      const title = extractTitle($);
-      const text = extractText($);
+      const doc = html5.parseHtml(html);
+      const title = extractTitle(doc);
+      const text = extractText(doc);
 
       if (!noIndex && text.length > 100) {
         // Upsert article and vectorise
@@ -330,7 +312,7 @@ async function crawlSite({
 
       // Enqueue child links
       if (!noFollow && depth < maxDepth) {
-        const links = extractInternalLinks($, normalised);
+        const links = extractInternalLinks(doc, normalised);
         for (const link of links) {
           if (!visited.has(link.split('?')[0])) {
             queue.push({ url: link, depth: depth + 1 });

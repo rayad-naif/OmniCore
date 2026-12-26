@@ -64,13 +64,12 @@ const earningSchema = new mongoose.Schema(
 );
 
 // Auto-compute USD
-earningSchema.pre('save', function (next) {
+earningSchema.pre('save', function () {
   if (this.usdRateAtEntry && this.usdRateAtEntry > 0) {
     this.amountUSD = parseFloat(
       (this.amountPKR / this.usdRateAtEntry).toFixed(2),
     );
   }
-  next();
 });
 
 earningSchema.index({ year: 1, month: 1 });

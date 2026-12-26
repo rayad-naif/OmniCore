@@ -62,13 +62,12 @@ const expenseSchema = new mongoose.Schema(
 );
 
 // Auto-compute amountUSD before save
-expenseSchema.pre('save', function (next) {
+expenseSchema.pre('save', function () {
   if (this.usdRateAtEntry && this.usdRateAtEntry > 0) {
     this.amountUSD = parseFloat(
       (this.amountPKR / this.usdRateAtEntry).toFixed(2),
     );
   }
-  next();
 });
 
 // Indexes for fast monthly aggregations

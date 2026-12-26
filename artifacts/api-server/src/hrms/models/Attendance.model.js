@@ -81,7 +81,7 @@ attendanceSchema.index({ employee: 1, date: 1 }, { unique: true });
 attendanceSchema.index({ date: 1, status: 1 });
 
 // Auto-calculate totalHours
-attendanceSchema.pre('save', function (next) {
+attendanceSchema.pre('save', function () {
   if (this.checkIn?.time && this.checkOut?.time) {
     const diff = (this.checkOut.time - this.checkIn.time) / (1000 * 60 * 60);
     const breakMins =
@@ -90,7 +90,6 @@ attendanceSchema.pre('save', function (next) {
     const standardHours = 8;
     this.overtimeHours = Math.max(0, this.totalHours - standardHours);
   }
-  next();
 });
 
 module.exports = mongoose.model('Attendance', attendanceSchema);

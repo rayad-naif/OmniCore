@@ -111,7 +111,7 @@ const payrollSchema = new mongoose.Schema(
 );
 
 // Auto-calculate totals before save
-payrollSchema.pre('save', function (next) {
+payrollSchema.pre('save', function () {
   const e = this.earnings;
   this.grossEarnings =
     (e.basicSalary || 0) +
@@ -137,7 +137,6 @@ payrollSchema.pre('save', function (next) {
     (d.otherDeductions || 0);
 
   this.netSalary = this.grossEarnings - this.totalDeductions;
-  next();
 });
 
 payrollSchema.index(
