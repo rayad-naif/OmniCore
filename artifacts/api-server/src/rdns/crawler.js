@@ -16,7 +16,7 @@
 
 const dns = require('node:dns/promises');
 const net = require('node:net');
-const cheerio = require('cheerio');
+const html5 = require('../lib/html');
 const { isPrivateIp } = require('../lib/integrations/dispatcher');
 const { USER_AGENT } = require('./sources');
 
@@ -195,17 +195,12 @@ async function seed(domain, maxPages) {
 
 /** Extracts forms (field names only), same-site links and the title. */
 function parsePage(html, pageUrl) {
-  const $ = cheerio.load(html);
-  const title = $('title').first().text().trim().slice(0, 500);
+  const doc = html5.parseHtml(html);
+  const title = html5.titleText(doc).slice(0, 500);
   const forms = [];
-  $('form').each((_i, el) => {
-    const form = $(el);
-    const fields = [];
-    form.find('input, select, textarea').each((_j, f) => {
-      const name = $(f).attr('name') || $(f).attr('id');
-      if (name) fields.push(String(name).slice(0, 100));
-    });
-    const actionAttr = form.attr('action') || '';
+  html5.formsOf(doc).forEach((form) => {
+    const fields = form.fields.map((name) => String(name).slice(0, 100));
+    const actionAttr = form.action || '';
     let action = pageUrl;
     try {
       if (actionAttr) action = new URL(actionAttr, pageUrl).toString();
@@ -213,7 +208,7 @@ function parsePage(html, pageUrl) {
       action = actionAttr;
     }
     forms.push({
-      method: String(form.attr('method') || 'GET')
+      method: String(form.method || 'GET')
         .toUpperCase()
         .slice(0, 10),
       action: action.slice(0, 1000),
@@ -222,8 +217,7 @@ function parsePage(html, pageUrl) {
       fieldCount: fields.length,
     });
   });
-  const links = [];
-  $('a[href]').each((_i, a) => links.push($(a).attr('href')));
+  const links = html5.linkHrefs(doc);
   return { title, forms, links };
 }
 

@@ -23,7 +23,7 @@ const { rephraseText } = require('../services/ai.service');
 const logger = require('../utils/logger');
 const { pool } = require('../lib/db');
 const crypto = require('node:crypto');
-const cheerio = require('cheerio');
+const html5 = require('../lib/html');
 
 // ─── In-memory crawl job store ────────────────────────────────────────────────
 // Jobs expire after 30 minutes of age. Restarting the server clears all jobs.
@@ -87,26 +87,14 @@ async function runSiteCrawl({
       const noFollow = robotsTag.includes('nofollow');
 
       const html = await res.text();
-      const $ = cheerio.load(html);
-      $(
-        'script,style,nav,footer,header,aside,form,noscript,iframe,[aria-hidden="true"]',
-      ).remove();
+      const doc = html5.parseHtml(html);
+      html5.stripNoise(doc);
+      const hrefs = html5.linkHrefs(doc);
 
       const title =
-        (
-          $('meta[property="og:title"]').attr('content') ||
-          $('title').text() ||
-          norm
-        )
-          .trim()
-          .slice(0, 255) || 'Crawled Page';
+        (html5.pageTitle(doc) || norm).trim().slice(0, 255) || 'Crawled Page';
 
-      const parts = [];
-      $('p,li,h1,h2,h3,h4,blockquote').each((_, el) => {
-        const t = $(el).text().replace(/\s+/g, ' ').trim();
-        if (t.length > 20) parts.push(t);
-      });
-      const text = parts.join('\n\n').slice(0, 15_000);
+      const text = html5.textBlocks(doc).join('\n\n').slice(0, 15_000);
 
       if (!noIndex && text.length > 100) {
         await pool.query(
@@ -132,8 +120,8 @@ async function runSiteCrawl({
       // Enqueue child links (same origin only)
       if (!noFollow && depth < maxDepth) {
         const base = new URL(norm);
-        $('a[href]').each((_, el) => {
-          const href = ($(el).attr('href') || '').trim();
+        hrefs.forEach((raw) => {
+          const href = (raw || '').trim();
           if (!href || SKIP_PROTO.test(href) || SKIP_EXT.test(href)) return;
           try {
             const resolved = new URL(href, norm);

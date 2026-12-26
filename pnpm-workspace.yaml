@@ -67,6 +67,9 @@ overrides:
   '@tailwindcss/oxide>@tailwindcss/oxide-linux-x64-musl': '-'
   '@tailwindcss/oxide>@tailwindcss/oxide-win32-arm64-msvc': '-'
   '@tailwindcss/oxide>@tailwindcss/oxide-win32-x64-msvc': '-'
+  dompurify: ^3.5.0
+  domutils: ^4.1.0
+  engine.io: ^6.6.13
   esbuild: ^0.28.1
   esbuild>@esbuild/aix-ppc64: '-'
   esbuild>@esbuild/android-arm: '-'
@@ -106,6 +109,7 @@ overrides:
   lightningcss>lightningcss-win32-x64-msvc: '-'
   linkify-it: ^5.0.1
   markdown-it: ^14.2.0
+  parse5: ^8.1.1
   qs: ^6.15.2
   rollup>@rollup/rollup-android-arm-eabi: '-'
   rollup>@rollup/rollup-android-arm64: '-'
@@ -132,4 +136,5 @@ overrides:
   rollup>@rollup/rollup-win32-x64-gnu: '-'
   rollup>@rollup/rollup-win32-x64-msvc: '-'
   undici: ^7.28.0
-  ws: ^8.21.0
+  unzipper: ^0.12.5
+  ws: ^8.23.0

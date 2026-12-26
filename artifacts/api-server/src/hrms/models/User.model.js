@@ -124,8 +124,8 @@ userSchema.virtual('isLocked').get(function () {
 });
 
 // Pre-save: hash password
-userSchema.pre('save', async function (next) {
-  if (!this.isModified('password')) return next();
+userSchema.pre('save', async function () {
+  if (!this.isModified('password')) return;
   const salt = await bcrypt.genSalt(12);
   this.password = await bcrypt.hash(this.password, salt);
 
@@ -134,7 +134,6 @@ userSchema.pre('save', async function (next) {
     const count = await mongoose.model('User').countDocuments();
     this.employeeId = `EMP${String(count + 1).padStart(5, '0')}`;
   }
-  next();
 });
 
 // Method: compare password
@@ -158,11 +157,10 @@ userSchema.methods.incLoginAttempts = async function () {
 };
 
 // Soft delete query middleware
-userSchema.pre(/^find/, function (next) {
+userSchema.pre(/^find/, function () {
   if (!this.getOptions().includeDeleted) {
     this.find({ deletedAt: null });
   }
-  next();
 });
 
 // Indexes
