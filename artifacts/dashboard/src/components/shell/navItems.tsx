@@ -22,6 +22,7 @@ import {
   CalendarDays,
   ShoppingCart,
   GraduationCap,
+  MessagesSquare,
 } from 'lucide-react';
 import type { Section } from '../../lib/dashboardTypes';
 
@@ -56,6 +57,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: <MessageSquare size={I} />,
         feature: 'inbox',
         keywords: 'conversations chat email messages',
+      },
+      {
+        key: 'team_chat',
+        label: 'Team Chat',
+        icon: <MessagesSquare size={I} />,
+        keywords:
+          'internal chat channels direct messages staff colleagues slack',
       },
       {
         key: 'calendars',

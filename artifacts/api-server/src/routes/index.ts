@@ -100,6 +100,7 @@ const communities: {
   router: IRouter;
   portal: IRouter;
 } = require('../communities/routes');
+const chat: { router: IRouter } = require('../chat/routes');
 
 const router: IRouter = Router();
 
@@ -135,6 +136,8 @@ router.use('/pos', pos.router);
 // Communities: staff management, and the members' portal API.
 router.use('/communities', communities.router);
 router.use('/community', communities.portal);
+// Team chat for staff.
+router.use('/chat', chat.router);
 
 // Public REST API v1 (workspace API keys)
 router.use('/v1', publicApiRouter);

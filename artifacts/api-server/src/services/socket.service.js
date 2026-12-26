@@ -90,6 +90,12 @@ function broadcastToTenant(tenantId, event, data) {
   _io.to(`tenant:${tenantId}`).emit(event, data);
 }
 
+/** Sends an event only to the given staff members (their personal rooms). */
+function broadcastToAgents(agentIds, event, data) {
+  if (!_io || !agentIds?.length) return;
+  _io.to(agentIds.map((id) => `agent:${id}`)).emit(event, data);
+}
+
 /**
  * Broadcast an event to all sockets in a conversation room.
  * Used by the REST POST /messages handler so the widget visitor and
@@ -250,6 +256,8 @@ function attachSocketServer(httpServer) {
     // (e.g. conversation:created from the widget session endpoint)
     if (actorType === 'agent' && tenantId) {
       socket.join(`tenant:${tenantId}`);
+      // A personal room, for events only some staff may see (team chat).
+      if (socket.data.agentId) socket.join(`agent:${socket.data.agentId}`);
       markAgentOnline(socket.data.agentId);
     }
     // Visitors auto-join a personal room so agent replies reach them even if
@@ -643,6 +651,7 @@ module.exports = {
   broadcastToTenant,
   broadcastToConversation,
   broadcastToVisitor,
+  broadcastToAgents,
   getIo,
   getOnlineAgentIds,
 };

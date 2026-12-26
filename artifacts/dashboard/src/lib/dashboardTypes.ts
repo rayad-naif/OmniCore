@@ -39,6 +39,7 @@ export type Section =
   | 'calendars'
   | 'pos'
   | 'communities'
+  | 'team_chat'
   | 'stores'
   | 'custom';
 export type StatusFilter = 'all' | Status;
