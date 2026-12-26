@@ -824,6 +824,10 @@ app.use('/api/stores', storesPublic.router);
 require('./payments/service').onPaymentEvent(
   require('./stores/service').onPaymentEvent,
 );
+// POS sales paid online through a payment link finish when the payment arrives.
+require('./payments/service').onPaymentEvent(
+  require('./pos/sales').onPaymentEvent,
+);
 
 // ── Body parsers ──────────────────────────────────────────────────────────────
 app.use(express.json({ limit: '20mb' }));

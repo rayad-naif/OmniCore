@@ -20,6 +20,7 @@ import {
   Shield,
   Megaphone,
   CalendarDays,
+  ShoppingCart,
 } from 'lucide-react';
 import type { Section } from '../../lib/dashboardTypes';
 
@@ -110,6 +111,14 @@ export const NAV_GROUPS: NavGroup[] = [
     id: 'commerce',
     label: 'Commerce',
     items: [
+      {
+        key: 'pos',
+        label: 'Point of Sale',
+        icon: <ShoppingCart size={I} />,
+        feature: 'pos',
+        keywords:
+          'pos till cashier checkout inventory stock barcode supermarket grocery pharmacy mall retail purchase orders suppliers',
+      },
       {
         key: 'stores',
         label: 'Online Stores',

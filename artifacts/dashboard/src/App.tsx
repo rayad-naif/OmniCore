@@ -38,6 +38,7 @@ import { RdnsPanel } from './sections/RdnsPanel'
 import { PaymentsSection, fmtMoney as fmtMinorUnits } from './sections/PaymentsSection'
 import { CampaignsSection } from './sections/CampaignsSection'
 import { CalendarsSection } from './sections/CalendarsSection'
+import { PosSection } from './sections/pos/PosSection'
 import { StoresSection } from './sections/StoresSection'
 import { StoresAdminPanel } from './sections/StoresAdminPanel'
 import { CopilotPanel } from './components/CopilotPanel'
@@ -5201,6 +5202,7 @@ function Dashboard() {
           {section === 'voice'       && <VoiceSection authFetch={authFetch} role={agent?.role || 'agent'} />}
           {section === 'hr'          && <HrSection authFetch={authFetch} role={agent?.role || 'agent'} />}
           {section === 'payments'    && <PaymentsSection authFetch={authFetch} role={agent?.role || 'agent'} />}
+          {section === 'pos'         && <PosSection authFetch={authFetch} />}
           {section === 'calendars'   && <CalendarsSection authFetch={authFetch} meId={agent?.id || ''} role={workspaceOverride ? 'admin' : agent?.role || 'agent'} canEdit={can('calendars', 'edit')} />}
           {section === 'campaigns'   && <CampaignsSection authFetch={authFetch} tenantId={workspaceOverride?.tenantId ?? agent?.tenantId ?? ''} canEdit={can('marketing', 'edit')} onOpenSmtp={() => setSection('smtp')} />}
           {section === 'stores'      && <StoresSection authFetch={authFetch} role={agent?.role || 'agent'} />}
@@ -5211,7 +5213,8 @@ function Dashboard() {
       </div>
 
       {/* Built-in AI assistant (knows the product, performs tasks with approval) */}
-      <CopilotPanel authFetch={authFetch} section={section} onOpenSection={(s) => setSection(s as Section)} />
+      {/* The till needs its whole screen: no floating assistant button over the Pay button. */}
+      {section !== 'pos' && <CopilotPanel authFetch={authFetch} section={section} onOpenSection={(s) => setSection(s as Section)} />}
       {orderToast && !payToast && (
         <button type="button" onClick={() => { setOrderToast(null); setSection('stores') }} className="fixed bottom-24 right-6 z-50 rounded-xl border border-sky-200 bg-white px-4 py-3 text-left shadow-xl">
           <p className="text-xs font-semibold uppercase tracking-wide text-sky-600">New order · {orderToast.store}</p>

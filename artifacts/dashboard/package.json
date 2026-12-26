@@ -18,6 +18,7 @@
     "@tiptap/starter-kit": "^3.31.3",
     "@twilio/voice-sdk": "^2.19.0",
     "lucide-react": "catalog:",
+    "qrcode-generator": "2.0.4",
     "react": "catalog:",
     "react-dom": "catalog:",
     "socket.io-client": "^4.8.3"

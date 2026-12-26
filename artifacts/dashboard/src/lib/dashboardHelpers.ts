@@ -91,6 +91,7 @@ export const FEATURE_META: { key: string; label: string; desc: string }[] = [
     label: 'Calendars',
     desc: 'Booking pages & appointments',
   },
+  { key: 'pos', label: 'Point of sale', desc: 'Selling, stock & purchasing' },
 ];
 export const PERMISSION_LEVELS = ['none', 'read', 'edit'] as const;
 
@@ -109,6 +110,7 @@ export function defaultPermsForRole(role: string): Record<string, string> {
       settings: 'read',
       marketing: 'edit',
       calendars: 'edit',
+      pos: 'edit',
     };
   return {
     inbox: 'edit',
@@ -121,6 +123,7 @@ export function defaultPermsForRole(role: string): Record<string, string> {
     settings: 'none',
     marketing: 'none',
     calendars: 'edit',
+    pos: 'edit',
   };
 }
 
