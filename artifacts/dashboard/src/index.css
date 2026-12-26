@@ -1,4 +1,8 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+@import './theme/theme.css';
+@import './theme/dark.generated.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* ─── TipTap rich-text editor ──────────────────────────────────────────────── */
 .tiptap-compose .ProseMirror {
@@ -9,12 +13,23 @@
   line-height: 1.625;
   color: #334155;
 }
-.tiptap-compose .ProseMirror p { margin: 0 0 4px; }
-.tiptap-compose .ProseMirror p:last-child { margin-bottom: 0; }
+.tiptap-compose .ProseMirror p {
+  margin: 0 0 4px;
+}
+.tiptap-compose .ProseMirror p:last-child {
+  margin-bottom: 0;
+}
 .tiptap-compose .ProseMirror ul,
-.tiptap-compose .ProseMirror ol { padding-left: 1.25rem; margin: 4px 0; }
-.tiptap-compose .ProseMirror strong { font-weight: 700; }
-.tiptap-compose .ProseMirror em { font-style: italic; }
+.tiptap-compose .ProseMirror ol {
+  padding-left: 1.25rem;
+  margin: 4px 0;
+}
+.tiptap-compose .ProseMirror strong {
+  font-weight: 700;
+}
+.tiptap-compose .ProseMirror em {
+  font-style: italic;
+}
 .tiptap-compose .ProseMirror p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   float: left;
@@ -24,11 +39,23 @@
 }
 
 /* ─── Rich message rendering ────────────────────────────────────────────────── */
-.msg-html p { margin: 0 0 4px; }
-.msg-html p:last-child { margin-bottom: 0; }
-.msg-html ul, .msg-html ol { padding-left: 1.25rem; margin: 4px 0; }
-.msg-html strong { font-weight: 700; }
-.msg-html em { font-style: italic; }
+.msg-html p {
+  margin: 0 0 4px;
+}
+.msg-html p:last-child {
+  margin-bottom: 0;
+}
+.msg-html ul,
+.msg-html ol {
+  padding-left: 1.25rem;
+  margin: 4px 0;
+}
+.msg-html strong {
+  font-weight: 700;
+}
+.msg-html em {
+  font-style: italic;
+}
 
 @layer base {
   * {
@@ -37,13 +64,25 @@
 
   body {
     margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
+    background: var(--oc-bg);
+    font-family:
+      -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
     -webkit-font-smoothing: antialiased;
   }
 
   /* Scrollbar styling */
-  ::-webkit-scrollbar { width: 4px; height: 4px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 2px; }
-  ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  ::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 2px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
 }

@@ -4,6 +4,10 @@ import { AuthProvider } from './context/AuthContext';
 import './index.css';
 import App from './App';
 import { loadBranding } from './lib/branding';
+import { applyTheme, readThemePref } from './lib/theme';
+
+// Light/dark theme before the first paint.
+applyTheme(readThemePref());
 
 const root = document.getElementById('root')!;
 // White-label branding (agency custom domains) is applied before first paint

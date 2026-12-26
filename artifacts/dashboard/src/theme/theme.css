@@ -1,0 +1,183 @@
+/* ─── OmniCore design tokens (light + dark) ────────────────────────────────── */
+:root {
+  --oc-bg: #f6f7fb;
+  --oc-surface: #ffffff;
+  --oc-subtle: #f8fafc;
+  --oc-muted: #f1f5f9;
+  --oc-border: #e5e8ef;
+  --oc-border-strong: #d5dae4;
+  --oc-text: #0f172a;
+  --oc-text-2: #475569;
+  --oc-text-3: #8a94a6;
+  --oc-accent: #b8892f;
+  --oc-accent-strong: #9a7124;
+  --oc-accent-soft: rgb(201 164 80 / 0.14);
+  --oc-nav-bg: #ffffff;
+  --oc-nav-text: #556074;
+  --oc-nav-hover: #f3f4f8;
+  --oc-nav-active: rgb(201 164 80 / 0.14);
+  --oc-nav-active-text: #8a6420;
+  --oc-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px rgb(15 23 42 / 0.06);
+  color-scheme: light;
+}
+.dark {
+  --oc-bg: #0a0f1c;
+  --oc-surface: #111827;
+  --oc-subtle: #0f1626;
+  --oc-muted: #172133;
+  --oc-border: #1f2a3c;
+  --oc-border-strong: #2b384d;
+  --oc-text: #e8edf5;
+  --oc-text-2: #a9b6c8;
+  --oc-text-3: #6b7a91;
+  --oc-accent: #d4b062;
+  --oc-accent-strong: #e2c27c;
+  --oc-accent-soft: rgb(212 176 98 / 0.14);
+  --oc-nav-bg: #0d1322;
+  --oc-nav-text: #93a0b4;
+  --oc-nav-hover: #151e30;
+  --oc-nav-active: rgb(212 176 98 / 0.14);
+  --oc-nav-active-text: #e2c27c;
+  --oc-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--oc-bg);
+  color: var(--oc-text);
+}
+.oc-app {
+  background: var(--oc-bg);
+}
+.oc-surface {
+  background: var(--oc-surface);
+}
+.oc-card {
+  background: var(--oc-surface);
+  border: 1px solid var(--oc-border);
+  border-radius: 14px;
+  box-shadow: var(--oc-shadow);
+}
+.oc-text {
+  color: var(--oc-text);
+}
+.oc-text-2 {
+  color: var(--oc-text-2);
+}
+.oc-text-3 {
+  color: var(--oc-text-3);
+}
+.oc-border {
+  border-color: var(--oc-border);
+}
+.oc-accent-text {
+  color: var(--oc-accent);
+}
+.oc-accent-bg {
+  background: var(--oc-accent);
+  color: #fff;
+}
+
+/* Sidebar */
+.oc-nav {
+  background: var(--oc-nav-bg);
+  border-right: 1px solid var(--oc-border);
+}
+.oc-nav-item {
+  color: var(--oc-nav-text);
+}
+.oc-nav-item:hover {
+  background: var(--oc-nav-hover);
+  color: var(--oc-text);
+}
+.oc-nav-item[data-active='true'] {
+  background: var(--oc-nav-active);
+  color: var(--oc-nav-active-text);
+}
+.oc-nav-item[data-active='true']::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--oc-accent);
+}
+.oc-nav-group {
+  color: var(--oc-text-3);
+}
+
+/* Top bar */
+.oc-topbar {
+  background: color-mix(in srgb, var(--oc-surface) 88%, transparent);
+  border-bottom: 1px solid var(--oc-border);
+  backdrop-filter: blur(8px);
+}
+.oc-input {
+  background: var(--oc-subtle);
+  border: 1px solid var(--oc-border);
+  color: var(--oc-text);
+}
+.oc-input:focus {
+  outline: none;
+  border-color: var(--oc-accent);
+  box-shadow: 0 0 0 3px var(--oc-accent-soft);
+}
+.oc-icon-btn {
+  color: var(--oc-text-2);
+  border-radius: 10px;
+}
+.oc-icon-btn:hover {
+  background: var(--oc-muted);
+  color: var(--oc-text);
+}
+.oc-popover {
+  background: var(--oc-surface);
+  border: 1px solid var(--oc-border);
+  box-shadow: var(--oc-shadow);
+  border-radius: 14px;
+}
+.oc-kbd {
+  border: 1px solid var(--oc-border-strong);
+  color: var(--oc-text-3);
+  border-radius: 6px;
+  padding: 0 5px;
+  font-size: 10px;
+  line-height: 16px;
+}
+
+/* Smooth theme switch, without animating everything on first paint */
+.oc-theme-anim,
+.oc-theme-anim * {
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease !important;
+}
+
+/* Dark-mode fixes for pieces not covered by the generated class overrides */
+.dark ::-webkit-scrollbar-thumb {
+  background: #2b384d;
+}
+.dark .tiptap-compose .ProseMirror {
+  color: #cbd5e1;
+}
+.dark input:not([type='checkbox']):not([type='radio']):not([class*='bg-']),
+.dark select:not([class*='bg-']),
+.dark textarea:not([class*='bg-']) {
+  background-color: var(--oc-subtle);
+  color: var(--oc-text);
+}
+.dark .shadow-sm,
+.dark .shadow,
+.dark .shadow-md,
+.dark .shadow-lg,
+.dark .shadow-xl,
+.dark .shadow-2xl {
+  --tw-shadow-color: rgb(0 0 0 / 0.45);
+}
+.dark img.oc-invert-dark {
+  filter: invert(1) hue-rotate(180deg);
+}

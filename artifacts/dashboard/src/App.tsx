@@ -13,19 +13,13 @@ import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
 import omnicoreLogo from './assets/omnicore-logo.png'
 import {
-  MessageSquare, Building2, CreditCard, Settings,
-  Search, Send, FileDown, Menu, X, Bot, User,
-  Inbox, Sparkles, LogOut, Bell, RefreshCw,
-  AlertTriangle, CheckCircle2, Clock, Circle,
-  ChevronRight, Hash, Mail, Globe, Zap, MoreHorizontal,
-  Eye, EyeOff, Wifi, WifiOff, Copy, Check, ArrowLeft,
-  UserPlus, Building, Lock, Plus, Trash2, Pencil,
-  Users, Shield, ToggleLeft, ToggleRight, Send as SendIcon,
-  Tag, UserCheck, BarChart2, Star, Filter, Calendar,
-  TrendingUp, Award, MessageCircle, ThumbsUp, ChevronDown,
-  Paperclip, Bold, Italic, List, AtSign, Smile,
-  Brain, BookOpen, Link2, Webhook, Upload, FileText,
-  KeyRound, Plug, ScrollText, PhoneCall, Briefcase, Receipt, Store,
+  MessageSquare, Building2, CreditCard, Settings, Search, Send, FileDown, X,
+  Bot, User, Inbox, Sparkles, Bell, RefreshCw, AlertTriangle, CheckCircle2,
+  Clock, Circle, ChevronRight, Hash, Mail, Globe, Zap, MoreHorizontal, Eye,
+  EyeOff, Wifi, WifiOff, Copy, Check, ArrowLeft, UserPlus, Building, Lock,
+  Plus, Trash2, Pencil, Users, Shield, ToggleLeft, ToggleRight, Tag, Star,
+  Filter, MessageCircle, ChevronDown, Paperclip, Bold, Italic, List, Brain,
+  BookOpen, Link2, Webhook, Upload, FileText, KeyRound,
 } from 'lucide-react'
 // @ts-ignore
 import { useAuth } from './context/AuthContext'
@@ -45,6 +39,11 @@ import { PaymentsSection, fmtMoney as fmtMinorUnits } from './sections/PaymentsS
 import { StoresSection } from './sections/StoresSection'
 import { StoresAdminPanel } from './sections/StoresAdminPanel'
 import { CopilotPanel } from './components/CopilotPanel'
+import { Sidebar as ShellSidebar } from './components/shell/Sidebar'
+import { TopBar } from './components/shell/TopBar'
+import { CommandPalette } from './components/shell/CommandPalette'
+import { visibleGroups, findNavItem } from './components/shell/navItems'
+import { useTheme } from './lib/theme'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface Conversation {
@@ -4630,174 +4629,44 @@ function CannedResponsesSection() {
 }
 
 // ─── Sidebar ──────────────────────────────────────────────────────────────────
-function Sidebar({ active, onNavigate, unread, unassigned, ticketUnread, ticketOpen, recentActivity, onSelectConv, agent, onLogout, can, onOpenCustom }: {
+function Sidebar({ active, onNavigate, unread, unassigned, ticketUnread, ticketOpen, agent, onLogout, can, onOpenCustom, mobile }: {
   onOpenCustom?: (link: { label: string; url: string }) => void
   active: Section; onNavigate: (s: Section) => void; unread: number; unassigned: number
   ticketUnread: number; ticketOpen: number
-  recentActivity: Conversation[]; onSelectConv: (id: string) => void
   agent: { name: string; email: string; role: string; isSuperAdmin?: boolean } | null
   onLogout: () => Promise<void>
   can: (feature: string, level?: string) => boolean
+  mobile?: boolean
 }) {
-  const [bellOpen, setBellOpen] = useState(false)
-  const [isAgencyMember, setIsAgencyMember] = useState(false)
-  const sidebarBrand = useBranding()
-  const { authFetch: sidebarFetch } = useAuth() as { authFetch: (url: string, opts?: RequestInit) => Promise<Response> }
-  useEffect(() => {
-    sidebarFetch('/api/agency').then(r => setIsAgencyMember(r.ok)).catch(() => setIsAgencyMember(false))
-  }, [sidebarFetch])
-  const bellRef = useRef<HTMLDivElement>(null)
-  const totalNotifs = unread + unassigned
-
-  useEffect(() => {
-    if (!bellOpen) return
-    const handler = (e: MouseEvent) => {
-      if (bellRef.current && !bellRef.current.contains(e.target as Node)) setBellOpen(false)
-    }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [bellOpen])
-
-  const items: { key: Section; icon: React.ReactNode; label: string; feature?: string; superAdminOnly?: boolean; adminOnly?: boolean; agencyOnly?: boolean }[] = [
-    { key: 'conversations', icon: <MessageSquare size={16} />, label: 'Inbox', feature: 'inbox' },
-    { key: 'tickets',       icon: <Tag size={16} />,           label: 'Tickets', feature: 'inbox' },
-    { key: 'contacts',        icon: <Users size={16} />,         label: 'Contacts', feature: 'contacts' },
-    { key: 'canned_responses', icon: <Zap size={16} />,        label: 'Canned Responses', feature: 'inbox' },
-    { key: 'csat',            icon: <BarChart2 size={16} />,   label: 'CSAT', feature: 'analytics' },
-    { key: 'voice',           icon: <PhoneCall size={16} />,   label: 'AI Call Center', feature: 'inbox' },
-    { key: 'hr',              icon: <Briefcase size={16} />,   label: 'HR' },
-    { key: 'payments',        icon: <Receipt size={16} />,     label: 'Invoices & Payments' },
-    { key: 'stores',          icon: <Store size={16} />,       label: 'Online Stores' },
-    { key: 'ai_training',   icon: <Brain size={16} />,         label: 'AI Training', feature: 'knowledge_base' },
-    { key: 'smtp',          icon: <Mail size={16} />,          label: 'Email / SMTP', feature: 'settings' },
-    { key: 'brands',        icon: <Building2 size={16} />,     label: 'Brands', feature: 'brands' },
-    { key: 'team',          icon: <Users size={16} />,         label: 'Team', feature: 'team' },
-    { key: 'billing',       icon: <CreditCard size={16} />,    label: 'Billing', feature: 'billing' },
-    { key: 'integrations',  icon: <Plug size={16} />,          label: 'Integrations', feature: 'settings' },
-    { key: 'settings',      icon: <Settings size={16} />,      label: 'Settings', feature: 'settings' },
-    { key: 'audit',         icon: <ScrollText size={16} />,    label: 'Audit Log', adminOnly: true },
-    { key: 'agency',        icon: <Building size={16} />,      label: 'Agency', agencyOnly: true },
-    { key: 'superadmin',    icon: <Shield size={16} />,        label: 'Super Admin', superAdminOnly: true },
-  ]
-
-  const visible = items.filter(i => {
-    if (i.superAdminOnly) return agent?.isSuperAdmin
-    if (i.agencyOnly) return isAgencyMember
-    if (i.adminOnly) return agent?.role === 'admin' || agent?.isSuperAdmin
-    if (i.feature) return can(i.feature, 'read')
-    return true
-  })
-
+  const brand = useBranding()
+  const isAgencyMember = useAgencyMember()
+  const groups = visibleGroups({ can, isSuperAdmin: agent?.isSuperAdmin, isAdmin: agent?.role === 'admin', isAgencyMember })
+  const badges: Partial<Record<Section, { count: number; tone: 'red' | 'amber' }[]>> = {}
+  const inbox: { count: number; tone: 'red' | 'amber' }[] = []
+  if (unread > 0) inbox.push({ count: unread, tone: 'red' })
+  if (unassigned > 0) inbox.push({ count: unassigned, tone: 'amber' })
+  if (inbox.length) badges.conversations = inbox
+  if (ticketUnread > 0) badges.tickets = [{ count: ticketUnread, tone: 'red' }]
+  else if (ticketOpen > 0) badges.tickets = [{ count: ticketOpen, tone: 'amber' }]
   return (
-    <div className="flex flex-col w-52 h-full bg-slate-900 text-white shrink-0">
-      <div className="flex items-center gap-2 px-4 py-5 border-b border-slate-800">
-        <OmniLogo size="sm" />
-        <div className="min-w-0 flex-1"><p className="text-sm font-bold tracking-wide leading-none truncate">{getBranding().appName}</p><p className="text-[10px] text-slate-500 mt-0.5">{getBranding().appName === 'OmniCore' ? 'Atelier' : 'Support desk'}</p></div>
-        <div className="relative shrink-0" ref={bellRef}>
-          <button
-            onClick={() => setBellOpen(o => !o)}
-            className={`relative p-1.5 rounded-lg transition-colors ${bellOpen ? 'bg-slate-700 text-white' : 'text-slate-500 hover:text-white hover:bg-slate-800'}`}
-            title="Notifications"
-          >
-            <Bell size={15} />
-            {totalNotifs > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center leading-none px-0.5 animate-pulse">
-                {totalNotifs > 99 ? '99+' : totalNotifs}
-              </span>
-            )}
-          </button>
-          {bellOpen && (
-            <div className="absolute left-0 top-full mt-1 w-72 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl z-50 overflow-hidden">
-              <div className="px-3 py-2.5 border-b border-slate-700 flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-200">Notifications</span>
-                <button onClick={() => setBellOpen(false)} className="text-slate-500 hover:text-slate-300 transition-colors"><X size={12} /></button>
-              </div>
-              <div className="flex gap-2 px-3 py-2 border-b border-slate-700/50">
-                <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full ${unread > 0 ? 'bg-red-500/20 text-red-400' : 'bg-slate-700 text-slate-500'}`}>
-                  <MessageSquare size={9} /> {unread} unread
-                </span>
-                <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full ${unassigned > 0 ? 'bg-amber-500/20 text-amber-400' : 'bg-slate-700 text-slate-500'}`}>
-                  <UserPlus size={9} /> {unassigned} unassigned
-                </span>
-              </div>
-              <div className="max-h-60 overflow-y-auto">
-                {recentActivity.length === 0 ? (
-                  <div className="px-3 py-5 text-center">
-                    <CheckCircle2 size={18} className="mx-auto mb-1.5 text-emerald-500/60" />
-                    <p className="text-xs text-slate-500">All caught up!</p>
-                  </div>
-                ) : (
-                  recentActivity.map(conv => (
-                    <button key={conv.id} onClick={() => { onSelectConv(conv.id); setBellOpen(false) }}
-                      className="w-full text-left px-3 py-2.5 hover:bg-slate-700/50 transition-colors border-b border-slate-700/30 last:border-0">
-                      <div className="flex items-center justify-between gap-2 mb-0.5">
-                        <span className="text-xs font-medium text-slate-200 truncate">{conv.visitor_name}</span>
-                        <div className="flex gap-1 shrink-0">
-                          {(conv.unread ?? 0) > 0 && (
-                            <span className="bg-red-500 text-white text-[9px] font-bold rounded-full px-1.5 py-0.5 leading-none">{conv.unread}</span>
-                          )}
-                          {!conv.assigned_agent_id && conv.status !== 'closed' && (
-                            <span className="bg-amber-500/80 text-white text-[9px] font-bold rounded-full px-1.5 py-0.5 leading-none">OPEN</span>
-                          )}
-                        </div>
-                      </div>
-                      <p className="text-[10px] text-slate-400 truncate">{conv.subject || '(No subject)'}</p>
-                    </button>
-                  ))
-                )}
-              </div>
-              <div className="px-3 py-2 border-t border-slate-700">
-                <button onClick={() => { onNavigate('conversations'); setBellOpen(false) }} className="text-[10px] text-sky-400 hover:text-sky-300 transition-colors">View all in inbox →</button>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-      <nav className="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto">
-        {visible.map(item => (
-          <button key={item.key} onClick={() => onNavigate(item.key)}
-            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${active === item.key ? 'bg-sky-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`}>
-            {item.icon}
-            <span>{item.label}</span>
-            {item.key === 'conversations' && unread > 0 && <span className="ml-auto bg-red-500 text-white text-[10px] font-bold rounded-full px-1.5 py-0.5 leading-none">{unread}</span>}
-            {item.key === 'conversations' && unassigned > 0 && unread === 0 && (
-              <span className="ml-auto bg-amber-500 text-white text-[10px] font-bold rounded-full px-1.5 py-0.5 leading-none">{unassigned}</span>
-            )}
-            {item.key === 'conversations' && unread > 0 && unassigned > 0 && (
-              <span className="bg-amber-500 text-white text-[10px] font-bold rounded-full px-1.5 py-0.5 leading-none">{unassigned}</span>
-            )}
-            {item.key === 'tickets' && ticketUnread > 0 && (
-              <span className="ml-auto bg-red-500 text-white text-[10px] font-bold rounded-full px-1.5 py-0.5 leading-none">{ticketUnread}</span>
-            )}
-            {item.key === 'tickets' && ticketOpen > 0 && ticketUnread === 0 && (
-              <span className="ml-auto bg-amber-500 text-white text-[10px] font-bold rounded-full px-1.5 py-0.5 leading-none">{ticketOpen}</span>
-            )}
-          </button>
-        ))}
-        {(sidebarBrand.customLinks || []).map(link => (
-          link.openIn === 'tab' ? (
-            <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer"
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white">
-              <Link2 size={16} /><span className="truncate">{link.label}</span>
-            </a>
-          ) : (
-            <button key={link.url} onClick={() => onOpenCustom?.(link)}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white">
-              <Link2 size={16} /><span className="truncate">{link.label}</span>
-            </button>
-          )
-        ))}
-      </nav>
-      <div className="px-2 py-3 border-t border-slate-800">
-        <div className="px-3 py-2 mb-1">
-          <p className="text-xs font-medium text-slate-300 truncate">{agent?.name}</p>
-          <p className="text-[10px] text-slate-500 truncate">{agent?.email}</p>
-          <span className={`mt-0.5 inline-block text-[9px] font-semibold px-1.5 py-0.5 rounded uppercase ${agent?.isSuperAdmin ? 'bg-sky-900 text-sky-300' : agent?.role === 'admin' ? 'bg-sky-900/50 text-sky-400' : 'bg-slate-800 text-slate-500'}`}>{agent?.isSuperAdmin ? 'Super Admin' : agent?.role}</span>
-        </div>
-        <button onClick={onLogout} className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-red-400 hover:bg-red-900/20 transition-colors"><LogOut size={14} /> Sign out</button>
-      </div>
-    </div>
+    <ShellSidebar
+      groups={groups} active={active} onNavigate={onNavigate} badges={badges}
+      logo={<OmniLogo size="sm" />} appName={brand.appName}
+      tagline={brand.appName === 'OmniCore' ? 'Atelier' : 'Workspace'}
+      customLinks={brand.customLinks || []} onOpenCustom={l => onOpenCustom?.(l)}
+      agent={agent} onLogout={() => { void onLogout() }} mobile={mobile}
+    />
   )
+}
+
+/** Whether the signed-in user belongs to an agency (shows the Agency page). */
+function useAgencyMember() {
+  const [isMember, setIsMember] = useState(false)
+  const { authFetch } = useAuth() as { authFetch: (url: string, opts?: RequestInit) => Promise<Response> }
+  useEffect(() => {
+    authFetch('/api/agency').then(r => setIsMember(r.ok)).catch(() => setIsMember(false))
+  }, [authFetch])
+  return isMember
 }
 
 // ─── Dashboard (authenticated) ────────────────────────────────────────────────
@@ -4821,6 +4690,16 @@ function Dashboard() {
   const [loading, setLoading]     = useState(true)
   const [error, setError]         = useState<string | null>(null)
   const [sidebarOpen, setSidebar] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const paletteAgency = useAgencyMember()
+  const theme = useTheme()
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPaletteOpen(o => !o) }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   const [socketOk, setSocketOk]   = useState(false)
   const [payToast, setPayToast]   = useState<{ amount: number; currency: string; customer: string; status: string } | null>(null)
   const [orderToast, setOrderToast] = useState<{ store: string; number: string; total: number; currency: string } | null>(null)
@@ -5213,22 +5092,39 @@ function Dashboard() {
   const openToastConv = useCallback((convId: string) => { handleSelectConversation(convId); setSection('conversations') }, [handleSelectConversation])
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50">
+    <div className="oc-app flex h-screen overflow-hidden">
       <ToastStack toasts={toasts} onDismiss={dismissToast} onOpen={openToastConv} />
+      <CommandPalette
+        open={paletteOpen} onClose={() => setPaletteOpen(false)}
+        groups={visibleGroups({ can, isSuperAdmin: agent?.isSuperAdmin, isAdmin: agent?.role === 'admin', isAgencyMember: paletteAgency })}
+        conversations={convs} onNavigate={setSection} onSelectConv={handleSelectConversation}
+      />
       {sidebarOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-black/50" onClick={() => setSidebar(false)} />
-          <div className="absolute left-0 top-0 bottom-0 z-50"><Sidebar active={section} onNavigate={s => { setSection(s); setSidebar(false) }} unread={totalUnread} unassigned={totalUnassigned} ticketUnread={ticketUnread} ticketOpen={ticketOpen} recentActivity={recentActivity} onSelectConv={id => { handleSelectConversation(id); setSidebar(false) }} agent={agent} onLogout={logout} can={can} onOpenCustom={l => { setCustomLink(l); setSection('custom'); setSidebar(false) }} /></div>
+          <div className="absolute left-0 top-0 bottom-0 z-50"><Sidebar active={section} onNavigate={s => { setSection(s); setSidebar(false) }} unread={totalUnread} unassigned={totalUnassigned} ticketUnread={ticketUnread} ticketOpen={ticketOpen} agent={agent} onLogout={logout} can={can} mobile onOpenCustom={l => { setCustomLink(l); setSection('custom'); setSidebar(false) }} /></div>
         </div>
       )}
-      <div className="hidden lg:flex"><Sidebar active={section} onNavigate={setSection} unread={totalUnread} unassigned={totalUnassigned} ticketUnread={ticketUnread} ticketOpen={ticketOpen} recentActivity={recentActivity} onSelectConv={handleSelectConversation} agent={agent} onLogout={logout} can={can} onOpenCustom={l => { setCustomLink(l); setSection('custom'); setSidebar(false) }} /></div>
+      <div className="hidden lg:flex"><Sidebar active={section} onNavigate={setSection} unread={totalUnread} unassigned={totalUnassigned} ticketUnread={ticketUnread} ticketOpen={ticketOpen} agent={agent} onLogout={logout} can={can} onOpenCustom={l => { setCustomLink(l); setSection('custom'); setSidebar(false) }} /></div>
 
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
-        <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-slate-200 lg:hidden">
-          <button onClick={() => setSidebar(true)} className="text-slate-500 hover:text-slate-800"><Menu size={20} /></button>
-          <span className="text-sm font-semibold text-slate-800 capitalize">{section}</span>
-          {totalUnread > 0 && <span className="bg-red-500 text-white text-[10px] font-bold rounded-full px-1.5 py-0.5">{totalUnread}</span>}
-        </div>
+        <TopBar
+          title={section === 'custom' && customLink ? customLink.label : (findNavItem(section)?.label ?? 'Dashboard')}
+          icon={findNavItem(section)?.icon}
+          onMenu={() => setSidebar(true)}
+          onSearch={() => setPaletteOpen(true)}
+          unread={totalUnread} unassigned={totalUnassigned}
+          recentActivity={recentActivity}
+          onSelectConv={handleSelectConversation}
+          onViewInbox={() => setSection('conversations')}
+          themePref={theme.pref} themeMode={theme.mode} onTheme={theme.choose}
+          agent={agent} onLogout={() => { void logout() }}
+          extra={!brand.agencyId ? (
+            <a href="https://wa.me/923294816780" target="_blank" rel="noopener noreferrer" className="oc-icon-btn p-2 hidden sm:inline-flex" title="Chat with OmniCore support on WhatsApp" aria-label="Chat with OmniCore support on WhatsApp">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="#25D366" aria-hidden="true"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/></svg>
+            </a>
+          ) : undefined}
+        />
 
         {!agent?.isSuperAdmin && workspaceOverride && (
           <div className="flex items-center justify-between gap-3 px-4 py-2 bg-amber-50 border-b border-amber-200">
@@ -5359,19 +5255,6 @@ function Dashboard() {
         }}
       />
 
-      {/* Floating WhatsApp button (platform support; hidden under an agency's white label) */}
-      {!brand.agencyId && <a
-        href="https://wa.me/923294816780"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Chat with us on WhatsApp"
-        className="fixed bottom-6 left-[14.5rem] z-50 flex h-12 w-12 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-110"
-        style={{ backgroundColor: '#25D366', boxShadow: '0 4px 20px rgba(37,211,102,0.4)' }}
-      >
-        <svg viewBox="0 0 24 24" width="28" height="28" fill="#fff" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/>
-        </svg>
-      </a>}
     </div>
   )
 }
