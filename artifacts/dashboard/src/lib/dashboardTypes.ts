@@ -36,6 +36,7 @@ export type Section =
   | 'hr'
   | 'payments'
   | 'campaigns'
+  | 'calendars'
   | 'stores'
   | 'custom';
 export type StatusFilter = 'all' | Status;

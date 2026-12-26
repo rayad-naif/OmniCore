@@ -25,6 +25,7 @@ const FEATURES = [
   'team', // agent management
   'settings', // workspace settings (SMTP, domains, etc.)
   'marketing', // email & SMS campaigns
+  'calendars', // calendars, bookings & appointments
 ];
 
 const LEVELS = { none: 0, read: 1, edit: 2 };
@@ -49,6 +50,7 @@ function defaultPermissionsForRole(role) {
       team: 'read',
       settings: 'read',
       marketing: 'edit',
+      calendars: 'edit',
     };
   }
   // agent
@@ -62,6 +64,7 @@ function defaultPermissionsForRole(role) {
     team: 'none',
     settings: 'none',
     marketing: 'none',
+    calendars: 'edit',
   };
 }
 

@@ -11,6 +11,7 @@ const { startHrmsWorkers } = require('./hrms');
 const { startRdnsWorker } = require('./rdns/scheduler');
 const { startStoresWorker } = require('./stores/worker');
 const { startCampaignWorker } = require('./campaigns/worker');
+const { startCalendarWorker } = require('./calendars/worker');
 const { getIo } = require('./services/socket.service');
 
 /**
@@ -85,6 +86,7 @@ server.listen(port, () => {
   startRdnsWorker();
   startStoresWorker();
   startCampaignWorker();
+  startCalendarWorker();
   void startIntegrationWorkers().catch((err: unknown) =>
     logger.error({ err }, 'integration_workers_failed'),
   );

@@ -19,6 +19,7 @@ import {
   Building,
   Shield,
   Megaphone,
+  CalendarDays,
 } from 'lucide-react';
 import type { Section } from '../../lib/dashboardTypes';
 
@@ -53,6 +54,14 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: <MessageSquare size={I} />,
         feature: 'inbox',
         keywords: 'conversations chat email messages',
+      },
+      {
+        key: 'calendars',
+        label: 'Calendars',
+        icon: <CalendarDays size={I} />,
+        feature: 'calendars',
+        keywords:
+          'appointments bookings meetings schedule booking page availability',
       },
       {
         key: 'tickets',
