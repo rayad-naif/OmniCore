@@ -45,6 +45,7 @@ import { TeamChatSection } from './sections/TeamChatSection'
 import { MetaSection } from './sections/MetaSection'
 import { CrmSection } from './sections/CrmSection'
 import { WorkflowsSection } from './sections/WorkflowsSection'
+import { SitesSection } from './sections/SitesSection'
 import { AdsSection } from './sections/AdsSection'
 import { DeliveryBadge, NewPhoneMessage, PhoneChannelBar, PhoneChannelsSection, type DeliveryStatus } from './sections/PhoneChannels'
 import { StoresSection } from './sections/StoresSection'
@@ -5252,6 +5253,7 @@ function Dashboard() {
           {section === 'voice'       && <VoiceSection authFetch={authFetch} role={agent?.role || 'agent'} />}
           {section === 'hr'          && <HrSection authFetch={authFetch} role={agent?.role || 'agent'} />}
           {section === 'payments'    && <PaymentsSection authFetch={authFetch} role={agent?.role || 'agent'} />}
+          {section === 'sites' && <SitesSection authFetch={authFetch} canEdit={can('sites', 'edit')} />}
           {section === 'workflows' && <WorkflowsSection authFetch={authFetch} canEdit={can('automation', 'edit')} />}
           {section === 'crm' && <CrmSection authFetch={authFetch} canEdit={can('crm', 'edit')} meId={agent?.id || ''} />}
           {section === 'meta' && <MetaSection authFetch={authFetch} canEdit={can('settings', 'edit')} canSeeLeads={can('contacts', 'read')} />}
@@ -5271,7 +5273,7 @@ function Dashboard() {
 
       {/* Built-in AI assistant (knows the product, performs tasks with approval) */}
       {/* The till needs its whole screen: no floating assistant button over the Pay button. */}
-      {section !== 'pos' && section !== 'team_chat' && section !== 'crm' && section !== 'workflows' && <CopilotPanel authFetch={authFetch} section={section} onOpenSection={(s) => setSection(s as Section)} />}
+      {section !== 'pos' && section !== 'team_chat' && section !== 'crm' && section !== 'workflows' && section !== 'sites' && <CopilotPanel authFetch={authFetch} section={section} onOpenSection={(s) => setSection(s as Section)} />}
       {orderToast && !payToast && (
         <button type="button" onClick={() => { setOrderToast(null); setSection('stores') }} className="fixed bottom-24 right-6 z-50 rounded-xl border border-sky-200 bg-white px-4 py-3 text-left shadow-xl">
           <p className="text-xs font-semibold uppercase tracking-wide text-sky-600">New order · {orderToast.store}</p>

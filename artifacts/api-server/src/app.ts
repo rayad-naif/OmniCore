@@ -822,6 +822,8 @@ app.use('/pay', paymentsPublic.pageRouter);
 // ── Calendars: public booking pages ──
 app.use('/book', require('./calendars/page').pageRouter);
 app.use('/community', require('./communities/page').pageRouter);
+// Published websites and funnels (/s/<link>/<page>) — strict CSP set per response.
+app.use('/s', require('./sites/page').pageRouter);
 
 // ── Online stores: WooCommerce webhooks and the OmniCore Commerce plugin (raw body) ──
 const storesPublic = require('./stores/public');

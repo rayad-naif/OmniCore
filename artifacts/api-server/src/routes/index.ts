@@ -105,6 +105,7 @@ const channels: { router: IRouter } = require('../channels/routes');
 const meta: { router: IRouter } = require('../meta/routes');
 const crm: { router: IRouter } = require('../crm/routes');
 const workflows: { router: IRouter } = require('../workflows/routes');
+const sites: { router: IRouter } = require('../sites/routes');
 
 const router: IRouter = Router();
 
@@ -150,6 +151,8 @@ router.use('/meta', meta.router);
 router.use('/crm', crm.router);
 // Workflow automation.
 router.use('/workflows', workflows.router);
+// Websites and funnels.
+router.use('/sites', sites.router);
 
 // Public REST API v1 (workspace API keys)
 router.use('/v1', publicApiRouter);
