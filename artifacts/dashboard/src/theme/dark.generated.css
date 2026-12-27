@@ -83,6 +83,7 @@
 .dark .hover\:bg-violet-200:hover{background-color:rgb(139 92 246 / 0.24)}
 .dark .hover\:bg-violet-300:hover{background-color:rgb(139 92 246 / 0.34)}
 .dark .hover\:bg-violet-50:hover{background-color:rgb(139 92 246 / 0.1)}
+.dark .hover\:border-amber-300:hover{border-color:rgb(245 158 11 / 0.4)}
 .dark .hover\:border-purple-300:hover{border-color:rgb(168 85 247 / 0.4)}
 .dark .hover\:border-sky-200:hover{border-color:rgb(14 165 233 / 0.28)}
 .dark .hover\:border-sky-300:hover{border-color:rgb(14 165 233 / 0.4)}

@@ -86,6 +86,12 @@ export const FEATURE_META: { key: string; label: string; desc: string }[] = [
   { key: 'team', label: 'Team', desc: 'Agent management' },
   { key: 'settings', label: 'Settings', desc: 'Workspace settings & SMTP' },
   { key: 'marketing', label: 'Marketing', desc: 'Email & SMS campaigns' },
+  {
+    key: 'calendars',
+    label: 'Calendars',
+    desc: 'Booking pages & appointments',
+  },
+  { key: 'pos', label: 'Point of sale', desc: 'Selling, stock & purchasing' },
 ];
 export const PERMISSION_LEVELS = ['none', 'read', 'edit'] as const;
 
@@ -103,6 +109,8 @@ export function defaultPermsForRole(role: string): Record<string, string> {
       team: 'read',
       settings: 'read',
       marketing: 'edit',
+      calendars: 'edit',
+      pos: 'edit',
     };
   return {
     inbox: 'edit',
@@ -114,6 +122,8 @@ export function defaultPermsForRole(role: string): Record<string, string> {
     team: 'none',
     settings: 'none',
     marketing: 'none',
+    calendars: 'edit',
+    pos: 'edit',
   };
 }
 

@@ -88,6 +88,14 @@ const campaigns: {
   router: IRouter;
   publicRouter: IRouter;
 } = require('../campaigns/routes');
+const calendars: {
+  router: IRouter;
+  publicRouter: IRouter;
+} = require('../calendars/routes');
+const pos: {
+  router: IRouter;
+  publicRouter: IRouter;
+} = require('../pos/routes');
 
 const router: IRouter = Router();
 
@@ -114,6 +122,12 @@ router.use('/integrations', integrations.router);
 // Campaigns: public unsubscribe + SMS replies first, then the signed-in API.
 router.use('/campaigns', campaigns.publicRouter);
 router.use('/campaigns', campaigns.router);
+// Calendars: signed-in API and the public booking API.
+router.use('/calendars', calendars.router);
+router.use('/book', calendars.publicRouter);
+// Point of sale: public digital receipts, then the signed-in API.
+router.use('/pos', pos.publicRouter);
+router.use('/pos', pos.router);
 
 // Public REST API v1 (workspace API keys)
 router.use('/v1', publicApiRouter);

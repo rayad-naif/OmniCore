@@ -814,6 +814,8 @@ const paymentsPublic = require('./payments/public');
 app.use('/api/pay/webhooks', paymentsPublic.webhookRouter);
 // Customer pay pages (/pay/:token, /pay/l/:token) — strict CSP set per response.
 app.use('/pay', paymentsPublic.pageRouter);
+// ── Calendars: public booking pages ──
+app.use('/book', require('./calendars/page').pageRouter);
 
 // ── Online stores: WooCommerce webhooks and the OmniCore Commerce plugin (raw body) ──
 const storesPublic = require('./stores/public');
@@ -821,6 +823,10 @@ app.use('/api/stores', storesPublic.router);
 // Payments made for WooCommerce orders are reported back to the store.
 require('./payments/service').onPaymentEvent(
   require('./stores/service').onPaymentEvent,
+);
+// POS sales paid online through a payment link finish when the payment arrives.
+require('./payments/service').onPaymentEvent(
+  require('./pos/sales').onPaymentEvent,
 );
 
 // ── Body parsers ──────────────────────────────────────────────────────────────
