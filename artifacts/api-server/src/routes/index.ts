@@ -103,6 +103,7 @@ const communities: {
 const chat: { router: IRouter } = require('../chat/routes');
 const channels: { router: IRouter } = require('../channels/routes');
 const meta: { router: IRouter } = require('../meta/routes');
+const crm: { router: IRouter } = require('../crm/routes');
 
 const router: IRouter = Router();
 
@@ -144,6 +145,8 @@ router.use('/chat', chat.router);
 router.use('/channels', channels.router);
 // Facebook & Instagram: Messenger, Instagram DMs, Lead Ads and Ads Manager.
 router.use('/meta', meta.router);
+// CRM: pipelines, deals, tasks and contact tags.
+router.use('/crm', crm.router);
 
 // Public REST API v1 (workspace API keys)
 router.use('/v1', publicApiRouter);

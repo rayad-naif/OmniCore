@@ -2,6 +2,7 @@
 .dark .bg-amber-100{background-color:rgb(245 158 11 / 0.16)}
 .dark .bg-amber-50{background-color:rgb(245 158 11 / 0.1)}
 .dark .bg-amber-50\/20{background-color:rgb(245 158 11 / 0.02)}
+.dark .bg-amber-50\/50{background-color:rgb(245 158 11 / 0.05)}
 .dark .bg-amber-950{background-color:rgb(245 158 11 / 0.18)}
 .dark .bg-blue-100{background-color:rgb(59 130 246 / 0.16)}
 .dark .bg-blue-50{background-color:rgb(59 130 246 / 0.1)}
@@ -59,10 +60,12 @@
 .dark .divide-slate-100 > :not(:last-child){border-color:var(--oc-border)}
 .dark .focus-within\:ring-amber-300:focus-within{--tw-ring-color:rgb(245 158 11 / 0.4)}
 .dark .focus\:bg-white:focus{background-color:var(--oc-surface)}
+.dark .focus\:border-slate-300:focus{border-color:var(--oc-border-strong)}
 .dark .focus\:ring-amber-100:focus{--tw-ring-color:rgb(245 158 11 / 0.18)}
 .dark .focus\:ring-sky-100:focus{--tw-ring-color:rgb(14 165 233 / 0.18)}
 .dark .focus\:ring-sky-200:focus{--tw-ring-color:rgb(14 165 233 / 0.28)}
 .dark .focus\:ring-violet-200:focus{--tw-ring-color:rgb(139 92 246 / 0.28)}
+.dark .group:hover .group-hover\:text-slate-400{color:#6b7a91}
 .dark .hover\:bg-amber-100:hover{background-color:rgb(245 158 11 / 0.16)}
 .dark .hover\:bg-amber-200:hover{background-color:rgb(245 158 11 / 0.24)}
 .dark .hover\:bg-amber-50:hover{background-color:rgb(245 158 11 / 0.1)}

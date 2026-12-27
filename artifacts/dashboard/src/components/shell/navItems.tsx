@@ -26,6 +26,7 @@ import {
   Smartphone,
   Facebook,
   BarChart3,
+  SquareKanban,
 } from 'lucide-react';
 import type { Section } from '../../lib/dashboardTypes';
 
@@ -89,6 +90,14 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: <Users size={I} />,
         feature: 'contacts',
         keywords: 'crm customers people leads',
+      },
+      {
+        key: 'crm',
+        label: 'CRM',
+        icon: <SquareKanban size={I} />,
+        feature: 'crm',
+        keywords:
+          'pipeline opportunities deals sales kanban tasks follow up tags',
       },
       {
         key: 'voice',

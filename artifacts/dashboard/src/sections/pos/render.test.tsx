@@ -13,6 +13,7 @@ import { TeamChatSection } from '../TeamChatSection';
 import { DeliveryBadge, PhoneChannelsSection } from '../PhoneChannels';
 import { MetaSection } from '../MetaSection';
 import { AdsSection } from '../AdsSection';
+import { CrmSection } from '../CrmSection';
 
 const authFetch = async () => new Response('[]', { status: 200 });
 const boot: Boot = {
@@ -171,6 +172,11 @@ describe('POS pages render', () => {
       'Facebook & Instagram',
       <MetaSection key="meta" authFetch={authFetch} canEdit canSeeLeads />,
       'Facebook &amp; Instagram',
+    ],
+    [
+      'CRM',
+      <CrmSection key="crm" authFetch={authFetch} canEdit meId="m" />,
+      'Board',
     ],
     [
       'Ads Manager',

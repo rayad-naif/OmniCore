@@ -28,6 +28,7 @@ const FEATURES = [
   'calendars', // calendars, bookings & appointments
   'pos', // point of sale & inventory
   'communities', // member communities & courses
+  'crm', // pipelines, deals, tasks & contact tags
 ];
 
 const LEVELS = { none: 0, read: 1, edit: 2 };
@@ -55,6 +56,7 @@ function defaultPermissionsForRole(role) {
       calendars: 'edit',
       pos: 'edit',
       communities: 'edit',
+      crm: 'edit',
     };
   }
   // agent
@@ -71,6 +73,7 @@ function defaultPermissionsForRole(role) {
     calendars: 'edit',
     pos: 'edit',
     communities: 'none',
+    crm: 'edit',
   };
 }
 
