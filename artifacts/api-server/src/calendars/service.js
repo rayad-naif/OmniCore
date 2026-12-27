@@ -543,6 +543,11 @@ async function insertBooking({
     );
     await reminderRows(client, rows[0], cal);
     await client.query('COMMIT');
+    require('../lib/events').emit(cal.tenant_id, 'appointment.booked', {
+      appointment_id: rows[0].id,
+      calendar_id: rows[0].calendar_id,
+      visitor_id: rows[0].visitor_id,
+    });
     return rows[0];
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});

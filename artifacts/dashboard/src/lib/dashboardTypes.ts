@@ -50,6 +50,7 @@ export type Section =
   | 'phone_channels'
   | 'meta'
   | 'crm'
+  | 'workflows'
   | 'ads'
   | 'stores'
   | 'custom';

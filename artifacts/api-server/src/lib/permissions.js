@@ -29,6 +29,7 @@ const FEATURES = [
   'pos', // point of sale & inventory
   'communities', // member communities & courses
   'crm', // pipelines, deals, tasks & contact tags
+  'automation', // workflows
 ];
 
 const LEVELS = { none: 0, read: 1, edit: 2 };
@@ -57,6 +58,7 @@ function defaultPermissionsForRole(role) {
       pos: 'edit',
       communities: 'edit',
       crm: 'edit',
+      automation: 'edit',
     };
   }
   // agent
@@ -74,6 +76,7 @@ function defaultPermissionsForRole(role) {
     pos: 'edit',
     communities: 'none',
     crm: 'edit',
+    automation: 'none',
   };
 }
 
