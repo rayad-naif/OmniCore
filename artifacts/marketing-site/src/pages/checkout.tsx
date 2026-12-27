@@ -5,6 +5,7 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Check, Lock, ArrowLeft, Info, Loader2 } from "lucide-react";
 import { ensurePaddle } from "@/lib/paddle";
+import { track } from "@/lib/analytics";
 
 const TRIAL_DAYS = 14;
 
@@ -87,17 +88,25 @@ export default function Checkout() {
       });
       const data = await res.json() as { url?: string; transactionId?: string; provider?: string; error?: string };
       if (!res.ok) {
-        throw new Error(data.error || "Unable to start checkout. Please try again.");
+        // 5xx messages are written for the site owner, not for visitors.
+        throw new Error(
+          (res.status < 500 && data.error) ||
+            "Checkout is not available right now. Please contact us and we will set you up."
+        );
       }
 
       const paddle = await ensurePaddle();
 
+      if (data.provider === 'paddle' && !paddle) {
+        throw new Error("Checkout is not available right now. Please contact us and we will set you up.");
+      }
       if (data.transactionId && paddle && data.provider === 'paddle') {
+        track("begin_checkout", { currency: "USD", value: plan.monthlyUsd, items: [{ item_id: planSlug, item_name: plan.tagline }] });
         setOverlayOpen(true);
         paddle.Checkout.open({
           transactionId: data.transactionId,
           settings: {
-            successUrl: `${window.location.origin}/checkout/success`,
+            successUrl: `${window.location.origin}/checkout/success?plan=${planSlug}&transaction_id=${encodeURIComponent(data.transactionId)}`,
             displayMode: 'overlay',
             theme: 'light',
           },

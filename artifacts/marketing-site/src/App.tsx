@@ -1,9 +1,10 @@
 import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Toaster } from "@/components/ui/toaster";
+import { Toaster } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Layout } from "@/components/layout";
+import { CookieConsent } from "@/components/cookie-consent";
 import { applyMeta, metaForPath } from "@/lib/seo";
 import Home from "@/pages/home";
 import Pricing from "@/pages/pricing";
@@ -63,6 +64,7 @@ function App({ ssrPath }: { ssrPath?: string }) {
           ssrPath={ssrPath}
         >
           <Router />
+          <CookieConsent />
         </WouterRouter>
         {typeof document !== "undefined" && <Toaster />}
       </TooltipProvider>

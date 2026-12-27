@@ -19,8 +19,22 @@ const { sendPasswordResetEmail } = require('../services/email.service');
 const { effectivePermissions } = require('../lib/permissions');
 const { validateLoginInput } = require('../lib/requestValidation');
 const { recordAudit } = require('../lib/audit');
+const { rateLimit, ipAndEmail } = require('../middleware/rateLimit');
 
 const router = Router();
+
+const QUARTER_HOUR = 15 * 60 * 1000;
+const loginLimiter = rateLimit({
+  limit: 10,
+  windowMs: QUARTER_HOUR,
+  key: ipAndEmail,
+  failuresOnly: true,
+});
+const forgotLimiter = rateLimit({
+  limit: 5,
+  windowMs: QUARTER_HOUR,
+  key: ipAndEmail,
+});
 
 const ACCESS_TTL = '15m';
 const REFRESH_TTL = '7d';
@@ -98,7 +112,7 @@ function safeAgent(row) {
 }
 
 // ─── POST /api/auth/login ─────────────────────────────────────────────────────
-router.post('/login', async (req, res) => {
+router.post('/login', loginLimiter, async (req, res) => {
   try {
     const input = validateLoginInput(req.body);
     if (!input.ok) return res.status(400).json({ error: input.error });
@@ -106,7 +120,7 @@ router.post('/login', async (req, res) => {
 
     const { rows } = await pool.query(
       `SELECT id, tenant_id, name, email, role, password_hash, is_active, permissions_json
-       FROM agents WHERE email = $1 LIMIT 1`,
+       FROM agents WHERE email = $1 ORDER BY created_at ASC LIMIT 1`,
       [email.trim().toLowerCase()],
     );
 
@@ -220,7 +234,7 @@ router.post('/logout', (req, res) => {
 // creates a time-limited reset token (1 hour), and either:
 //   • Sends a reset email via the tenant's SMTP config (if configured), OR
 //   • Returns the reset link in the response body (dev/fallback mode).
-router.post('/forgot-password', async (req, res) => {
+router.post('/forgot-password', forgotLimiter, async (req, res) => {
   try {
     const { email } = req.body || {};
     if (!email?.trim()) {
@@ -228,7 +242,7 @@ router.post('/forgot-password', async (req, res) => {
     }
 
     const { rows } = await pool.query(
-      `SELECT id, tenant_id, name, email FROM agents WHERE email = $1 AND is_active = TRUE LIMIT 1`,
+      `SELECT id, tenant_id, name, email FROM agents WHERE email = $1 AND is_active = TRUE ORDER BY created_at ASC LIMIT 1`,
       [email.trim().toLowerCase()],
     );
 

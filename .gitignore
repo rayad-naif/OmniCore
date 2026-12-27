@@ -62,3 +62,7 @@ lib/**/*.js.map
 # Runtime file uploads (written by the API at runtime)
 artifacts/uploads/*
 .vercel
+
+# Keys and certificates never belong in the repository
+*.key
+*.pem

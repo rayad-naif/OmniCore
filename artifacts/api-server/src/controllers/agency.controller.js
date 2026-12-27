@@ -37,6 +37,7 @@ const bcrypt = require('bcryptjs');
 const { pool } = require('../lib/db');
 const { requireAuth, isSuperAdminAgent } = require('../middleware/auth');
 const agencies = require('../lib/agencies');
+const { isReservedEmail } = require('../lib/accounts');
 const { sealJson, openJson, mask } = require('../lib/secretBox');
 const { publicAppUrl } = require('../lib/env');
 const { sendAgentInviteEmail } = require('../services/email.service');
@@ -231,7 +232,7 @@ router.post(
       `SELECT 1 FROM agents WHERE lower(email) = $1`,
       [email],
     );
-    if (exists.length)
+    if (exists.length || (await isReservedEmail(email)))
       return res
         .status(409)
         .json({ error: 'A user with that email already exists' });

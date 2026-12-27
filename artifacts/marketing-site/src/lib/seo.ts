@@ -299,6 +299,23 @@ export const routeMeta: RouteMeta[] = [
       "Atelier OmniCore's refund, cancellation, and trial terms.",
     ),
   },
+  {
+    path: '/checkout',
+    title: 'Start your free trial — Atelier OmniCore',
+    description:
+      'Start a 14-day free trial of Atelier OmniCore. Secure checkout by Paddle.',
+    ogType: 'website',
+    jsonLd: null,
+    noindex: true,
+  },
+  {
+    path: '/checkout/success',
+    title: 'Welcome to OmniCore — Atelier OmniCore',
+    description: 'Your Atelier OmniCore checkout confirmation.',
+    ogType: 'website',
+    jsonLd: null,
+    noindex: true,
+  },
 ];
 
 /**
