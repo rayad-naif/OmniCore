@@ -170,7 +170,10 @@ describe('processor webhooks', () => {
     expect(
       paddle.verifyWebhook({
         rawBody: body,
-        headers: { 'paddle-signature': `ts=${ts};h1=${h1.replace(/.$/, '0')}` },
+        // Always change the last character (replacing it with '0' is a no-op 1 time in 16).
+        headers: {
+          'paddle-signature': `ts=${ts};h1=${h1.slice(0, -1)}${h1.endsWith('0') ? '1' : '0'}`,
+        },
         credentials: { webhook_secret: secret },
       }),
     ).toBe(false);

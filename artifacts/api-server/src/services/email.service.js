@@ -823,4 +823,7 @@ module.exports = {
   sendPlatformSmtpTestEmail,
   sendAgentInviteEmail,
   sendAccountUpdateEmail,
+  getTenantSmtpConfig,
+  buildTransporter,
+  fromAddress,
 };
