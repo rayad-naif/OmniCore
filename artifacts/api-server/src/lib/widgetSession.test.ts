@@ -26,6 +26,17 @@ describe('widget session decisions', () => {
     ).toBe('ai_handling');
   });
 
+  it('sends new chats to people once the monthly limit is reached', async () => {
+    const query = vi.fn(async (sql: string) =>
+      sql.includes('conversation_limit')
+        ? { rows: [{ conversation_limit: 500, conversations: '500' }] }
+        : {
+            rows: [{ ai_feature_enabled: true, ai_auto_reply_enabled: true }],
+          },
+    );
+    await expect(pickInitialStatus(query, 'tenant-1')).resolves.toBe('open');
+  });
+
   it('uses a query seam and safely falls back to the human queue', async () => {
     const query = vi.fn().mockResolvedValue({
       rows: [{ ai_feature_enabled: true, ai_auto_reply_enabled: true }],

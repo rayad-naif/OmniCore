@@ -1,5 +1,7 @@
 'use strict';
 
+const { conversationLimitReached } = require('./planLimits');
+
 /**
  * Small, dependency-free decisions used by the public widget endpoints.
  * Keeping these here makes the rules independently testable from Express/PG.
@@ -23,7 +25,14 @@ async function pickInitialStatus(query, tenantId) {
       'SELECT ai_feature_enabled, ai_auto_reply_enabled FROM tenants WHERE id = $1',
       [tenantId],
     );
-    return initialConversationStatus(rows[0]);
+    const status = initialConversationStatus(rows[0]);
+    // Over the monthly plan limit, new chats go to people instead of the AI.
+    if (
+      status === 'ai_handling' &&
+      (await conversationLimitReached(query, tenantId))
+    )
+      return 'open';
+    return status;
   } catch {
     return 'open';
   }

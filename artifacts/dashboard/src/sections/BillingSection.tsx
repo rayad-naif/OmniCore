@@ -3,11 +3,16 @@ import { CheckCircle2, RefreshCw } from 'lucide-react';
 import { ensurePaddle } from '../lib/paddle';
 import { checkoutMode } from '../lib/checkout';
 import { fmtMoney } from '../lib/dashboardHelpers';
-import type { BillingPlan, SubscriptionInfo } from '../lib/dashboardTypes';
+import type {
+  BillingPlan,
+  PlanUsage,
+  SubscriptionInfo,
+} from '../lib/dashboardTypes';
 
 export interface BillingApi {
   listBillingPlans: () => Promise<BillingPlan[]>;
   getSubscription: () => Promise<SubscriptionInfo>;
+  getPlanUsage: () => Promise<PlanUsage>;
   createCheckout: (
     plan: string,
   ) => Promise<{ url: string; transactionId?: string; provider?: string }>;
@@ -19,9 +24,56 @@ export interface BillingApi {
   ) => Promise<void>;
 }
 
+// Plans sold as "unlimited" are stored with a very high number.
+const UNLIMITED_FROM = 999;
+
+function UsageSummary({ usage }: { usage: PlanUsage }) {
+  const isFull = (used: number, limit: number | null) =>
+    limit !== null && used >= limit;
+  const items = [
+    {
+      label: 'Team members',
+      used: usage.seats,
+      limit:
+        usage.seatLimit !== null && usage.seatLimit >= UNLIMITED_FROM
+          ? null
+          : usage.seatLimit,
+      full: 'All places are used. Upgrade to invite more people.',
+    },
+    {
+      label: 'Conversations this month',
+      used: usage.conversations,
+      limit: usage.conversationLimit,
+      full: 'Monthly limit reached. Customers can still write to you, but new chats go to your team instead of the AI until next month or an upgrade.',
+    },
+  ];
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+      {items.map(({ label, used, limit, full }) => (
+        <div
+          key={label}
+          className="bg-white border border-slate-200 rounded-xl p-5"
+        >
+          <p className="text-xs text-slate-500">{label}</p>
+          <p className="text-lg font-semibold text-slate-900 mt-1">
+            {used.toLocaleString()}{' '}
+            <span className="text-xs font-normal text-slate-500">
+              of {limit === null ? 'unlimited' : limit.toLocaleString()}
+            </span>
+          </p>
+          {isFull(used, limit) && (
+            <p className="text-xs text-amber-700 mt-2">{full}</p>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function BillingSection({ api }: { api: BillingApi }) {
   const [plans, setPlans] = useState<BillingPlan[]>([]);
   const [sub, setSubInfo] = useState<SubscriptionInfo | null>(null);
+  const [usage, setUsage] = useState<PlanUsage | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -61,6 +113,8 @@ export function BillingSection({ api }: { api: BillingApi }) {
       ]);
       setPlans(p);
       setSubInfo(s);
+      // Usage is extra detail: the plans must still show if it fails.
+      setUsage(await api.getPlanUsage().catch(() => null));
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -195,6 +249,8 @@ export function BillingSection({ api }: { api: BillingApi }) {
             </button>
           )}
         </div>
+
+        {usage && <UsageSummary usage={usage} />}
 
         {loading ? (
           <div className="flex items-center gap-2 text-xs text-slate-400 py-8">

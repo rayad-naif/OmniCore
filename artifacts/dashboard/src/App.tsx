@@ -26,6 +26,7 @@ import { useAuth } from './context/AuthContext'
 import TrialGateway from './components/TrialGateway'
 import { io, type Socket } from 'socket.io-client'
 import { BillingSection } from './sections/BillingSection'
+import type { PlanUsage } from './lib/dashboardTypes'
 import { CsatSection } from './sections/CsatSection'
 import { AuditLogSection } from './sections/AuditLogSection'
 import { useBranding, getBranding, loadBrandingForUser } from './lib/branding'
@@ -348,6 +349,11 @@ function useApi() {
       const r = await authFetch(`${API}/billing/subscription`)
       if (!r.ok) throw new Error(`${r.status}`)
       return r.json() as Promise<SubscriptionInfo>
+    },
+    getPlanUsage: async (): Promise<PlanUsage> => {
+      const r = await authFetch(`${API}/billing/usage`)
+      if (!r.ok) throw new Error(`${r.status}`)
+      return r.json() as Promise<PlanUsage>
     },
     createCheckout: async (plan: string): Promise<{ url: string; transactionId?: string; provider?: string }> => {
       const r = await authFetch(`${API}/checkout`, { method: 'POST', body: JSON.stringify({ plan }) })
