@@ -27,6 +27,7 @@ import {
   Facebook,
   BarChart3,
   SquareKanban,
+  Workflow,
 } from 'lucide-react';
 import type { Section } from '../../lib/dashboardTypes';
 
@@ -125,6 +126,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: <Megaphone size={I} />,
         feature: 'marketing',
         keywords: 'email sms marketing newsletter broadcast bulk text twilio',
+      },
+      {
+        key: 'workflows',
+        label: 'Workflows',
+        icon: <Workflow size={I} />,
+        feature: 'automation',
+        keywords: 'automation triggers actions follow up sequence drip zap',
       },
       {
         key: 'ads',

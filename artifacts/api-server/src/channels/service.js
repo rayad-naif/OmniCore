@@ -223,6 +223,10 @@ async function contactFor(tenantId, brandId, phone, name) {
      VALUES ($1,$2,gen_random_uuid()::text,$3,$4,'messaging') RETURNING id`,
     [tenantId, brandId, phone, (name || phone).slice(0, 120)],
   );
+  require('../lib/events').emit(tenantId, 'contact.created', {
+    visitor_id: created[0].id,
+    source: 'messaging',
+  });
   return created[0].id;
 }
 
@@ -277,6 +281,10 @@ async function conversationFor({
       ],
     );
     visitorId = v[0].id;
+    require('../lib/events').emit(tenantId, 'contact.created', {
+      visitor_id: visitorId,
+      source: channel,
+    });
   }
   if (rows[0]) {
     // Replies go out through the number the customer last used.
@@ -363,6 +371,16 @@ async function ingest({
   io.broadcastToTenant(tenantId, 'conversation:visitor_message', {
     conversationId: conv.id,
     message: msg,
+  });
+  const { rows: who } = await pool.query(
+    `SELECT visitor_id FROM conversations WHERE id = $1`,
+    [conv.id],
+  );
+  require('../lib/events').emit(tenantId, 'message.received', {
+    conversation_id: conv.id,
+    visitor_id: who[0]?.visitor_id,
+    channel,
+    text: body.slice(0, 500),
   });
   return { conversationId: conv.id, messageId: msg.id, created: conv.created };
 }

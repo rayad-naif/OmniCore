@@ -91,6 +91,7 @@ server.listen(port, () => {
     .ensureSchema()
     .catch((err: unknown) => logger.error({ err }, 'channels_schema_failed'));
   startCalendarWorker();
+  require('./workflows/service').startWorker();
   void startIntegrationWorkers().catch((err: unknown) =>
     logger.error({ err }, 'integration_workers_failed'),
   );

@@ -465,6 +465,10 @@ async function onLead(l) {
           ],
         );
         visitorId = v[0].id;
+        require('../lib/events').emit(page.tenant_id, 'contact.created', {
+          visitor_id: visitorId,
+          source: 'facebook_lead',
+        });
       }
     }
   }
@@ -488,6 +492,13 @@ async function onLead(l) {
       lead.created_time || null,
     ],
   );
+  if (rows[0])
+    require('../lib/events').emit(page.tenant_id, 'lead.received', {
+      lead_id: rows[0].id,
+      visitor_id: visitorId,
+      page_id: l.pageId,
+      form_id: rows[0].form_id,
+    });
   if (rows[0])
     require('../services/socket.service').broadcastToTenant(
       page.tenant_id,

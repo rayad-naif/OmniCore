@@ -104,6 +104,7 @@ const chat: { router: IRouter } = require('../chat/routes');
 const channels: { router: IRouter } = require('../channels/routes');
 const meta: { router: IRouter } = require('../meta/routes');
 const crm: { router: IRouter } = require('../crm/routes');
+const workflows: { router: IRouter } = require('../workflows/routes');
 
 const router: IRouter = Router();
 
@@ -147,6 +148,8 @@ router.use('/channels', channels.router);
 router.use('/meta', meta.router);
 // CRM: pipelines, deals, tasks and contact tags.
 router.use('/crm', crm.router);
+// Workflow automation.
+router.use('/workflows', workflows.router);
 
 // Public REST API v1 (workspace API keys)
 router.use('/v1', publicApiRouter);

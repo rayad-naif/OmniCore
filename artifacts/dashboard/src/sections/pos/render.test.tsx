@@ -14,6 +14,7 @@ import { DeliveryBadge, PhoneChannelsSection } from '../PhoneChannels';
 import { MetaSection } from '../MetaSection';
 import { AdsSection } from '../AdsSection';
 import { CrmSection } from '../CrmSection';
+import { WorkflowsSection } from '../WorkflowsSection';
 
 const authFetch = async () => new Response('[]', { status: 200 });
 const boot: Boot = {
@@ -177,6 +178,11 @@ describe('POS pages render', () => {
       'CRM',
       <CrmSection key="crm" authFetch={authFetch} canEdit meId="m" />,
       'Board',
+    ],
+    [
+      'Workflows',
+      <WorkflowsSection key="wf" authFetch={authFetch} canEdit />,
+      'Workflows',
     ],
     [
       'Ads Manager',

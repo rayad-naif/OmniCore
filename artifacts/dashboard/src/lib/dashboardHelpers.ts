@@ -102,6 +102,7 @@ export const FEATURE_META: { key: string; label: string; desc: string }[] = [
     label: 'CRM',
     desc: 'Pipelines, deals, tasks & contact tags',
   },
+  { key: 'automation', label: 'Automation', desc: 'Workflows' },
 ];
 export const PERMISSION_LEVELS = ['none', 'read', 'edit'] as const;
 
@@ -123,6 +124,7 @@ export function defaultPermsForRole(role: string): Record<string, string> {
       pos: 'edit',
       communities: 'edit',
       crm: 'edit',
+      automation: 'edit',
     };
   return {
     inbox: 'edit',
@@ -138,6 +140,7 @@ export function defaultPermsForRole(role: string): Record<string, string> {
     pos: 'edit',
     communities: 'none',
     crm: 'edit',
+    automation: 'none',
   };
 }
 
