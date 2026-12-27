@@ -1,5 +1,12 @@
 import { Link } from 'wouter';
-import { ArrowRight, Check, Info, X } from 'lucide-react';
+import { ArrowRight, Check, Info, Minus, Plus, X } from 'lucide-react';
+import {
+  ALL_PRODUCTS,
+  PRODUCT_GROUPS,
+  availability,
+  includedTools,
+  type PlanSlug,
+} from '@/lib/products';
 
 const TRIAL_DAYS = 14;
 
@@ -85,6 +92,10 @@ const PRICING_FAQ = [
     a: 'Your card is charged the full monthly rate for your chosen plan on day 15. You can cancel before then with no charge.',
   },
   {
+    q: 'Which tools come with each plan?',
+    a: 'Every plan includes the omnichannel inbox, team chat, CRM, workflows, campaigns, sites & funnels, Facebook & Instagram, calendars, point of sale, communities and reports. The AI assistant and AI call center start on Growth. HR, invoices & payments and online stores are add-ons for any plan.',
+  },
+  {
     q: 'Can I switch plans?',
     a: 'Yes — upgrade or downgrade at any time from the Billing section of your dashboard. Changes take effect at the next billing cycle.',
   },
@@ -105,6 +116,100 @@ const PRICING_FAQ = [
     a: 'Applicable taxes are calculated based on your billing address and shown clearly before you confirm payment at checkout.',
   },
 ];
+
+const PLAN_COLUMNS: { slug: PlanSlug; name: string }[] = [
+  { slug: 'starter', name: 'Starter' },
+  { slug: 'growth', name: 'Growth' },
+  { slug: 'enterprise', name: 'Enterprise' },
+];
+
+function Cell({ value }: { value: ReturnType<typeof availability> }) {
+  if (value === 'included')
+    return (
+      <Check className="mx-auto h-5 w-5 text-[#B8892F]" aria-label="Included" />
+    );
+  if (value === 'addon')
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-[#9A7426]">
+        <Plus className="h-3 w-3" aria-hidden="true" /> Add-on
+      </span>
+    );
+  return (
+    <Minus
+      className="mx-auto h-5 w-5 text-slate-300"
+      aria-label="Not included"
+    />
+  );
+}
+
+function ToolTable() {
+  return (
+    <div className="container mx-auto mt-16 max-w-5xl px-4 md:px-8">
+      <h2 className="text-center text-3xl font-extrabold text-slate-900">
+        Every tool, by plan
+      </h2>
+      <p className="mx-auto mt-3 max-w-2xl text-center text-slate-600">
+        Most tools come with every plan. AI features start on Growth, and HR,
+        invoices &amp; payments and online stores can be added to any plan.
+      </p>
+      <div className="mt-8 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+        <table className="w-full min-w-[560px] text-sm">
+          <thead>
+            <tr className="border-b border-slate-200 text-left">
+              <th
+                scope="col"
+                className="px-5 py-4 font-semibold text-slate-900"
+              >
+                Tool
+              </th>
+              {PLAN_COLUMNS.map((c) => (
+                <th
+                  key={c.slug}
+                  scope="col"
+                  className="w-32 px-3 py-4 text-center font-semibold text-slate-900"
+                >
+                  {c.name}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          {PRODUCT_GROUPS.map((g) => (
+            <tbody key={g.id}>
+              <tr className="bg-slate-50">
+                <th
+                  scope="colgroup"
+                  colSpan={4}
+                  className="px-5 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-slate-500"
+                >
+                  {g.name}
+                </th>
+              </tr>
+              {g.products.map((p) => (
+                <tr key={p.id} className="border-t border-slate-100">
+                  <th
+                    scope="row"
+                    className="px-5 py-3 text-left font-medium text-slate-800"
+                  >
+                    {p.name}
+                  </th>
+                  {PLAN_COLUMNS.map((c) => (
+                    <td key={c.slug} className="px-3 py-3 text-center">
+                      <Cell value={availability(p.id, c.slug)} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </div>
+      <p className="mt-3 text-center text-xs text-slate-500">
+        Add-ons are switched on for your workspace on request. Contact us for
+        add-on pricing.
+      </p>
+    </div>
+  );
+}
 
 export default function Pricing() {
   return (
@@ -224,9 +329,24 @@ export default function Pricing() {
                   </li>
                 ))}
               </ul>
+              <div className="mt-6 rounded-2xl bg-slate-50 p-4">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  {includedTools(plan.slug as PlanSlug).length} of{' '}
+                  {ALL_PRODUCTS.length} tools included
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-slate-700">
+                  {includedTools(plan.slug as PlanSlug)
+                    .map((t) => t.name)
+                    .join(' · ')}
+                </p>
+                <p className="mt-2 text-xs text-slate-500">
+                  Add-ons: HR, Invoices &amp; payments, Online stores
+                </p>
+              </div>
             </div>
           ))}
         </div>
+        <ToolTable />
         <p className="mx-auto mt-10 max-w-2xl px-4 text-center text-xs text-slate-500">
           All plans automatically renew monthly at the rate shown above until
           cancelled. You may cancel at any time before the trial ends and will
