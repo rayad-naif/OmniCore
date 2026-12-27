@@ -74,7 +74,6 @@ writeFileSync(
         { src: '^/book/(.*)$', dest: `${api}/book/$1` },
         { src: '^/community/(.*)$', dest: `${api}/community/$1` },
         { src: '^/s/(.*)$', dest: `${api}/s/$1` },
-        { src: '^/s/(.*)$', dest: `${api}/s/$1` },
         {
           src: '^/(dashboard/|hrms/)?assets/(.*)$',
           headers: immutable,
