@@ -86,6 +86,10 @@ server.listen(port, () => {
   startRdnsWorker();
   startStoresWorker();
   startCampaignWorker();
+  // SMS / WhatsApp inbox columns, so the inbox can show them from the first request.
+  require('./channels/schema')
+    .ensureSchema()
+    .catch((err: unknown) => logger.error({ err }, 'channels_schema_failed'));
   startCalendarWorker();
   void startIntegrationWorkers().catch((err: unknown) =>
     logger.error({ err }, 'integration_workers_failed'),

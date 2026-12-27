@@ -183,25 +183,29 @@ describe('SMS providers', () => {
   it('parses inbound replies per provider', () => {
     expect(
       providers.PROVIDERS.twilio.inbound({
-        body: { From: '+92300', Body: 'STOP' },
+        body: { From: '+92300', Body: 'STOP', MessageSid: 'SM1' },
       }),
-    ).toEqual({ from: '+92300', text: 'STOP' });
+    ).toEqual({ from: '+92300', text: 'STOP', id: 'SM1' });
     expect(
       providers.PROVIDERS.vonage.inbound({
         body: {},
         query: { msisdn: '92300', text: 'stop' },
       }),
-    ).toEqual({ from: '92300', text: 'stop' });
+    ).toEqual({ from: '92300', text: 'stop', id: '' });
     expect(
       providers.PROVIDERS.telnyx.inbound({
         body: {
           data: {
             event_type: 'message.received',
-            payload: { from: { phone_number: '+1555' }, text: 'START' },
+            payload: {
+              id: 'tx1',
+              from: { phone_number: '+1555' },
+              text: 'START',
+            },
           },
         },
       }),
-    ).toEqual({ from: '+1555', text: 'START' });
+    ).toEqual({ from: '+1555', text: 'START', id: 'tx1' });
   });
 });
 

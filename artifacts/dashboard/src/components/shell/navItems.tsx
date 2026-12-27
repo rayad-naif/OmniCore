@@ -23,6 +23,7 @@ import {
   ShoppingCart,
   GraduationCap,
   MessagesSquare,
+  Smartphone,
 } from 'lucide-react';
 import type { Section } from '../../lib/dashboardTypes';
 
@@ -206,6 +207,14 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: <Mail size={I} />,
         feature: 'settings',
         keywords: 'mail imap smtp sending',
+      },
+      {
+        key: 'phone_channels',
+        label: 'SMS & WhatsApp',
+        icon: <Smartphone size={I} />,
+        feature: 'settings',
+        keywords:
+          'text messages whatsapp cloud api twilio meta numbers webhook',
       },
       {
         key: 'brands',

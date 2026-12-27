@@ -6,7 +6,7 @@
  * Each adapter has:
  *   fields   credential/setting fields the dashboard form shows (secret ones are sealed)
  *   send({ creds, from, to, text })  → { id }   (throws on failure, with a readable message)
- *   inbound(req) → { from, text } | null        (parses an inbound SMS webhook)
+ *   inbound(req) → { from, text, id? } | null   (parses an inbound SMS webhook)
  *
  * `to` is E.164 (+923001234567). Providers that want digits only get them stripped here.
  */
@@ -110,6 +110,7 @@ const PROVIDERS = {
     inbound: (req) => ({
       from: pick(req, 'From'),
       text: pick(req, 'Body'),
+      id: pick(req, 'MessageSid', 'SmsSid'),
     }),
   },
 
@@ -139,6 +140,7 @@ const PROVIDERS = {
     inbound: (req) => ({
       from: pick(req, 'msisdn'),
       text: pick(req, 'text'),
+      id: pick(req, 'messageId'),
     }),
   },
 
@@ -167,7 +169,11 @@ const PROVIDERS = {
       if (!r.ok || !id) throw fail('Plivo', r, r.json?.error);
       return { id };
     },
-    inbound: (req) => ({ from: pick(req, 'From'), text: pick(req, 'Text') }),
+    inbound: (req) => ({
+      from: pick(req, 'From'),
+      text: pick(req, 'Text'),
+      id: pick(req, 'MessageUUID'),
+    }),
   },
 
   telnyx: {
@@ -200,7 +206,11 @@ const PROVIDERS = {
     inbound: (req) => {
       const p = req.body?.data?.payload;
       if (!p || req.body?.data?.event_type !== 'message.received') return null;
-      return { from: p.from?.phone_number || '', text: p.text || '' };
+      return {
+        from: p.from?.phone_number || '',
+        text: p.text || '',
+        id: p.id || '',
+      };
     },
   },
 
@@ -228,6 +238,7 @@ const PROVIDERS = {
     inbound: (req) => ({
       from: pick(req, 'originator'),
       text: pick(req, 'payload', 'body'),
+      id: pick(req, 'id'),
     }),
   },
 

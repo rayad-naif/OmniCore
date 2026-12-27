@@ -20,6 +20,7 @@ import {
   Plus, Trash2, Pencil, Users, Shield, ToggleLeft, ToggleRight, Tag, Star,
   Filter, MessageCircle, ChevronDown, Paperclip, Bold, Italic, List, Brain,
   BookOpen, Link2, Webhook, Upload, FileText, KeyRound,
+  Smartphone, MessageSquarePlus,
 } from 'lucide-react'
 // @ts-ignore
 import { useAuth } from './context/AuthContext'
@@ -41,6 +42,7 @@ import { CalendarsSection } from './sections/CalendarsSection'
 import { PosSection } from './sections/pos/PosSection'
 import { CommunitiesSection } from './sections/CommunitiesSection'
 import { TeamChatSection } from './sections/TeamChatSection'
+import { DeliveryBadge, NewPhoneMessage, PhoneChannelBar, PhoneChannelsSection, type DeliveryStatus } from './sections/PhoneChannels'
 import { StoresSection } from './sections/StoresSection'
 import { StoresAdminPanel } from './sections/StoresAdminPanel'
 import { CopilotPanel } from './components/CopilotPanel'
@@ -62,6 +64,9 @@ interface Conversation {
   csat_score?: number | null; brand_id?: string
   referrer_url?: string | null
   current_url?: string | null
+  contact_address?: string | null
+  channel_kind?: string | null
+  last_inbound_at?: string | null
 }
 
 interface Attachment { url: string; name: string; type?: string }
@@ -70,6 +75,7 @@ interface Message {
   id: string; conversation_id: string; sender_type: Sender
   sender_name: string; message_body: string; is_internal_note: boolean
   created_at: string; attachments_json?: string | Attachment[] | null
+  delivery_status?: DeliveryStatus; delivery_error?: string | null
 }
 
 interface Brand {
@@ -844,10 +850,15 @@ function WhatsAppIcon({ size = 11 }: { size?: number }) {
   )
 }
 
+function channelLabel(channel: string) {
+  return ({ widget: 'Website chat', email: 'Email', api: 'API', sms: 'SMS', whatsapp: 'WhatsApp' } as Record<string, string>)[channel] || channel
+}
+
 function ChannelIcon({ channel }: { channel: Channel }) {
   if (channel === 'email')     return <Mail size={11} className="text-slate-400" />
   if (channel === 'api')       return <Hash size={11} className="text-slate-400" />
   if (channel === 'whatsapp')  return <WhatsAppIcon size={11} />
+  if (channel === 'sms')       return <Smartphone size={11} className="text-slate-400" />
   return <Globe size={11} className="text-slate-400" />
 }
 
@@ -891,6 +902,9 @@ function ConversationsList({ convs, activeId, onSelect, brands, agents }: {
   const api = useApi()
   const [query, setQuery]       = useState('')
   const [filter, setFilter]     = useState<StatusFilter>('all')
+  const [channelFilter, setChannelFilter] = useState('')
+  const [newPhone, setNewPhone] = useState(false)
+  const { authFetch: listAuthFetch } = useAuth() as { authFetch: (url: string, opts?: RequestInit) => Promise<Response> }
   const [brandFilter, setBrand] = useState('')
   const [agentFilter, setAgent] = useState('')
   const [ratingFilter, setRating] = useState('')
@@ -903,6 +917,7 @@ function ConversationsList({ convs, activeId, onSelect, brands, agents }: {
   const filtered = convs
     .filter(c => !c.is_ticket)
     .filter(c => filter === 'all' || c.status === filter)
+    .filter(c => !channelFilter || c.channel === channelFilter)
     .filter(c => !brandFilter || c.brand_id === brandFilter)
     .filter(c => !agentFilter || c.assigned_agent_id === agentFilter)
     .filter(c => !ratingFilter || String(c.csat_score) === ratingFilter)
@@ -915,7 +930,7 @@ function ConversationsList({ convs, activeId, onSelect, brands, agents }: {
     })
     .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
 
-  const hasFilters = brandFilter || agentFilter || ratingFilter || dateFrom || dateTo
+  const hasFilters = channelFilter || brandFilter || agentFilter || ratingFilter || dateFrom || dateTo
 
   const toggleSelect = (id: string, e: React.MouseEvent) => {
     e.stopPropagation()
@@ -932,11 +947,13 @@ function ConversationsList({ convs, activeId, onSelect, brands, agents }: {
 
   return (
     <div className="flex flex-col h-full w-80 border-r border-slate-200 bg-white shrink-0">
+      {newPhone && <NewPhoneMessage authFetch={listAuthFetch} onClose={() => setNewPhone(false)} onStarted={(id) => onSelect(id)} />}
       <div className="px-4 pt-4 pb-3 border-b border-slate-100">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-semibold text-slate-800">Inbox</h2>
           <div className="flex items-center gap-1.5">
             <span className="text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">{filtered.length}</span>
+            <button onClick={() => setNewPhone(true)} className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors" title="New SMS or WhatsApp message" aria-label="New SMS or WhatsApp message"><MessageSquarePlus size={13} /></button>
             <button onClick={() => setShowFilters(f => !f)} className={`p-1 rounded-md transition-colors ${hasFilters ? 'text-sky-600 bg-sky-50' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'}`} title="Filters"><Filter size={13} /></button>
           </div>
         </div>
@@ -946,6 +963,13 @@ function ConversationsList({ convs, activeId, onSelect, brands, agents }: {
         </div>
         {showFilters && (
           <div className="space-y-2 pt-2 border-t border-slate-100 mt-2">
+            <select value={channelFilter} onChange={e => setChannelFilter(e.target.value)} aria-label="Channel" className="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-sky-400">
+              <option value="">All channels</option>
+              <option value="widget">Website chat</option>
+              <option value="sms">SMS</option>
+              <option value="whatsapp">WhatsApp</option>
+              <option value="email">Email</option>
+            </select>
             <select value={brandFilter} onChange={e => setBrand(e.target.value)} className="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-sky-400">
               <option value="">All Brands</option>
               {brands.map(b => <option key={b.id} value={b.id}>{b.brand_name}</option>)}
@@ -962,7 +986,7 @@ function ConversationsList({ convs, activeId, onSelect, brands, agents }: {
               <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-sky-400" />
               <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-sky-400" />
             </div>
-            {hasFilters && <button onClick={() => { setBrand(''); setAgent(''); setRating(''); setDateFrom(''); setDateTo('') }} className="text-xs text-red-500 hover:text-red-600">Clear filters</button>}
+            {hasFilters && <button onClick={() => { setChannelFilter(''); setBrand(''); setAgent(''); setRating(''); setDateFrom(''); setDateTo('') }} className="text-xs text-red-500 hover:text-red-600">Clear filters</button>}
           </div>
         )}
         <div className="flex gap-1 mt-2 overflow-x-auto pb-1 scrollbar-none">
@@ -1133,6 +1157,7 @@ function MessageBubble({ msg, visitorName, onEdit, onDelete, isLastAgentMsg, rea
               <CheckCircle2 size={9} />Seen
             </span>
           )}
+          {msg.sender_type === 'agent' && !msg.is_internal_note && <DeliveryBadge status={msg.delivery_status} error={msg.delivery_error} />}
         </div>
       </div>
     </div>
@@ -1248,7 +1273,8 @@ function VisitorInfoPanel({ conv, currentPage, pageHistory, onSelectConversation
             </div>
           </div>
         )}
-        <div><p className="text-[10px] text-slate-400 font-medium uppercase mb-0.5">Channel</p><p className="text-xs text-slate-700 capitalize">{conv.channel}</p></div>
+        <div><p className="text-[10px] text-slate-400 font-medium uppercase mb-0.5">Channel</p><p className="text-xs text-slate-700">{channelLabel(conv.channel)}</p></div>
+        {conv.contact_address && <div><p className="text-[10px] text-slate-400 font-medium uppercase mb-0.5">Phone</p><p className="text-xs text-slate-700">{conv.contact_address}</p></div>}
         <div><p className="text-[10px] text-slate-400 font-medium uppercase mb-0.5">Brand</p><p className="text-xs text-slate-700">{conv.brand_name}</p></div>
         {conv.csat_score && <div><p className="text-[10px] text-slate-400 font-medium uppercase mb-0.5">CSAT</p><StarRating score={conv.csat_score} /></div>}
         {conv.sla_breach_at && <div><p className="text-[10px] text-slate-400 font-medium uppercase mb-0.5">SLA</p><p className={`text-xs ${slaColor(conv.sla_breach_at)}`}>{new Date(conv.sla_breach_at).getTime() < Date.now() ? 'Breached' : `Due ${timeAgo(conv.sla_breach_at)}`}</p></div>}
@@ -1457,8 +1483,8 @@ function EmailComposeBox({ conv, onSend, disabled }: {
           {conv.visitor_email && <span className="text-[10px] text-slate-400">{conv.visitor_name}</span>}
         </div>
         <div className="flex items-center px-4 py-2">
-          <span className="text-xs font-medium text-slate-400 w-10 shrink-0">Subj</span>
-          <span className="text-xs text-slate-600 flex-1 truncate">{conv.subject || '(No subject)'}</span>
+          <span className="text-xs font-medium text-slate-400 w-10 shrink-0">{conv.channel === 'sms' || conv.channel === 'whatsapp' ? 'Via' : 'Subj'}</span>
+          <span className="text-xs text-slate-600 flex-1 truncate">{conv.channel === 'sms' || conv.channel === 'whatsapp' ? channelLabel(conv.channel) : conv.subject || '(No subject)'}</span>
           <div className="flex items-center gap-2 ml-2">
             <button onClick={() => setIsNote(false)} className={`text-[10px] font-medium px-2 py-0.5 rounded transition-colors ${!isNote ? 'bg-sky-100 text-sky-700' : 'text-slate-400 hover:text-slate-600'}`}>Reply</button>
             <button onClick={() => setIsNote(true)} className={`text-[10px] font-medium px-2 py-0.5 rounded transition-colors ${isNote ? 'bg-amber-100 text-amber-700' : 'text-slate-400 hover:text-slate-600'}`}>Note</button>
@@ -1586,6 +1612,7 @@ function ChatPanel({ conv, messages, onSend, onStatusChange, onConvertToTicket, 
   const bottomRef   = useRef<HTMLDivElement>(null)
   const menuRef     = useRef<HTMLDivElement>(null)
   const api = useApi()
+  const { authFetch: chatAuthFetch } = useAuth() as { authFetch: (url: string, opts?: RequestInit) => Promise<Response> }
 
   const pageHistory = messages
     .filter(m => m.sender_type === 'system' && m.message_body.startsWith('Visited:'))
@@ -1645,13 +1672,14 @@ function ChatPanel({ conv, messages, onSend, onStatusChange, onConvertToTicket, 
               {visitorOnline && <span className="flex items-center gap-0.5 text-[10px] font-semibold text-emerald-500"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse inline-block" />Online</span>}
             </span>
             {conv.visitor_email && <><span>·</span><span>{conv.visitor_email}</span></>}
-            <span>·</span><span className="capitalize">{conv.channel}</span>
+            {conv.contact_address && conv.contact_address !== conv.visitor_name && <><span>·</span><span>{conv.contact_address}</span></>}
+            <span>·</span><span>{channelLabel(conv.channel)}</span>
             {conv.referrer_url && (<><span>·</span><a href={conv.referrer_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-0.5 text-sky-600 hover:underline max-w-[220px] truncate" title={conv.referrer_url}><Link2 size={9} className="shrink-0" />{conv.referrer_url}</a></>)}
             {conv.sla_breach_at && <span className={`flex items-center gap-0.5 ${slaColor(conv.sla_breach_at)}`}><Clock size={10} /> SLA {new Date(conv.sla_breach_at).getTime() < Date.now() ? 'breached' : timeAgo(conv.sla_breach_at)}</span>}
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
-          {!conv.is_ticket && (
+          {!conv.is_ticket && conv.channel !== 'sms' && conv.channel !== 'whatsapp' && (
             <button onClick={() => setTicketDialog(true)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-md hover:bg-amber-100 transition-all">
               <Tag size={12} />Ticket
             </button>
@@ -1779,6 +1807,7 @@ function ChatPanel({ conv, messages, onSend, onStatusChange, onConvertToTicket, 
           <span className="text-xs text-slate-500 italic">{typingWho} is typing…</span>
         </div>
       )}
+      <PhoneChannelBar conv={conv} authFetch={chatAuthFetch} />
       <EmailComposeBox conv={conv} onSend={onSend} disabled={conv.status === 'closed'} />
     </div>
   )
@@ -4854,6 +4883,14 @@ function Dashboard() {
       setPayToast(p)
       setTimeout(() => setPayToast(null), 8000)
     })
+    // SMS / WhatsApp delivery: queued → sent → delivered → read, or failed.
+    socket.on('server:message_updated', (u: Partial<Message> & { id: string; conversation_id: string }) => {
+      setMessages(prev => {
+        const list = prev[u.conversation_id]
+        if (!list?.some(m => m.id === u.id)) return prev
+        return { ...prev, [u.conversation_id]: list.map(m => (m.id === u.id ? { ...m, ...u } : m)) }
+      })
+    })
     socket.on('server:new_message', (msg: Message) => {
       if (msg.is_internal_note) return
       setMessages(prev => {
@@ -5206,6 +5243,7 @@ function Dashboard() {
           {section === 'voice'       && <VoiceSection authFetch={authFetch} role={agent?.role || 'agent'} />}
           {section === 'hr'          && <HrSection authFetch={authFetch} role={agent?.role || 'agent'} />}
           {section === 'payments'    && <PaymentsSection authFetch={authFetch} role={agent?.role || 'agent'} />}
+          {section === 'phone_channels' && <PhoneChannelsSection authFetch={authFetch} canEdit={can('settings', 'edit')} canSeeSms={can('marketing', 'read')} />}
           {section === 'team_chat'   && <TeamChatSection authFetch={authFetch} meId={agent?.id || ''} isAdmin={agent?.role === 'admin'} />}
           {section === 'communities' && <CommunitiesSection authFetch={authFetch} canEdit={can('communities', 'edit')} />}
           {section === 'pos'         && <PosSection authFetch={authFetch} />}
