@@ -3,52 +3,68 @@
 const { Router } = require('express');
 const bcrypt = require('bcryptjs');
 const { pool } = require('../lib/db');
+const { emailInUse, isReservedEmail, lockEmail } = require('../lib/accounts');
+const { validateSignupInput } = require('../lib/requestValidation');
+const { rateLimit } = require('../middleware/rateLimit');
 
 const router = Router();
+
+const TRIAL_DAYS = 14;
 
 /**
  * POST /api/auth/signup
  * Body: { companyName, adminName, adminEmail, password }
+ * Creates a workspace on a 14-day trial, its admin and a first brand.
  */
-router.post('/', async (req, res, next) => {
-  const { companyName, adminName, adminEmail, password } = req.body || {};
+router.post(
+  '/',
+  rateLimit({ limit: 20, windowMs: 60 * 60 * 1000 }),
+  async (req, res, next) => {
+    const input = validateSignupInput(req.body);
+    if (!input.ok) return res.status(400).json({ error: input.error });
+    const { companyName, adminName, adminEmail, password } = input.value;
 
-  if (!companyName || !adminName || !adminEmail || !password) {
-    return res.status(400).json({
-      error: 'companyName, adminName, adminEmail, and password are required',
-    });
-  }
+    let client;
+    try {
+      const passwordHash = await bcrypt.hash(password, 12);
+      client = await pool.connect();
+      await client.query('BEGIN');
+      await lockEmail(adminEmail, client);
+      if (
+        (await emailInUse(adminEmail, client)) ||
+        (await isReservedEmail(adminEmail, client))
+      ) {
+        await client.query('ROLLBACK');
+        return res.status(409).json({ error: 'Email already registered' });
+      }
 
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
+      const {
+        rows: [tenant],
+      } = await client.query(
+        `INSERT INTO tenants (company_name, subscription_status, trial_ends_at)
+         VALUES ($1, 'trialing', NOW() + make_interval(days => $2))
+         RETURNING id`,
+        [companyName, TRIAL_DAYS],
+      );
+      await client.query(
+        `INSERT INTO agents (tenant_id, name, email, password_hash, role)
+         VALUES ($1, $2, $3, $4, 'admin')`,
+        [tenant.id, adminName, adminEmail, passwordHash],
+      );
+      await client.query(
+        'INSERT INTO brands (tenant_id, brand_name) VALUES ($1, $2)',
+        [tenant.id, companyName],
+      );
 
-    const {
-      rows: [tenant],
-    } = await client.query(
-      `INSERT INTO tenants (company_name) VALUES ($1) RETURNING id`,
-      [companyName],
-    );
-
-    const passwordHash = await bcrypt.hash(password, 12);
-
-    await client.query(
-      `INSERT INTO agents (tenant_id, name, email, password_hash, role)
-       VALUES ($1, $2, $3, $4, 'admin')`,
-      [tenant.id, adminName, adminEmail, passwordHash],
-    );
-
-    await client.query('COMMIT');
-    return res.status(201).json({ tenantId: tenant.id, success: true });
-  } catch (err) {
-    await client.query('ROLLBACK');
-    if (err.code === '23505') {
-      return res.status(409).json({ error: 'Email already registered' });
+      await client.query('COMMIT');
+      return res.status(201).json({ tenantId: tenant.id, success: true });
+    } catch (err) {
+      if (client) await client.query('ROLLBACK').catch(() => {});
+      return next(err);
+    } finally {
+      client?.release();
     }
-    next(err);
-  } finally {
-    client.release();
-  }
-});
+  },
+);
 
 module.exports = router;

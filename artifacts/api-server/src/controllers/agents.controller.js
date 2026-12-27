@@ -15,7 +15,12 @@ const { Router } = require('express');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { pool } = require('../lib/db');
-const { requireAuth, requireRole } = require('../middleware/auth');
+const {
+  requireAuth,
+  requireRole,
+  isSuperAdminAgent,
+} = require('../middleware/auth');
+const { isReservedEmail } = require('../lib/accounts');
 const logger = require('../utils/logger');
 const { sendAgentInviteEmail } = require('../services/email.service');
 const {
@@ -83,6 +88,14 @@ router.post('/', requireRole('admin'), async (req, res, next) => {
       [normalizedEmail],
     );
     if (existing.rows.length) {
+      return res.status(409).json({ error: 'Email already in use' });
+    }
+    // Super admin rights follow the email, so a workspace admin must not be
+    // able to create (and then set the password of) such an account.
+    if (
+      (await isReservedEmail(normalizedEmail)) &&
+      !(await isSuperAdminAgent(req.agent))
+    ) {
       return res.status(409).json({ error: 'Email already in use' });
     }
 
@@ -210,10 +223,7 @@ router.patch('/:id/password', requireRole('admin'), async (req, res, next) => {
     if (!target.length)
       return res.status(404).json({ error: 'Agent not found' });
 
-    if (
-      SUPER_ADMIN_EMAIL &&
-      target[0].email.toLowerCase() === SUPER_ADMIN_EMAIL
-    ) {
+    if (await isReservedEmail(target[0].email)) {
       return res
         .status(403)
         .json({ error: 'Super admin password cannot be changed here' });

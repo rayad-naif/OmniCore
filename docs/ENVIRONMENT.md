@@ -51,7 +51,7 @@ store content); agencies that add their own AI key still get AI.
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `SUPER_ADMIN_EMAIL`    | The primary super admin. This account always has Super Admin access; more super admins can be added in the app.                                               |
 | `SUPER_ADMIN_PASSWORD` | **First boot only.** `scripts/migrate.mjs` creates the account if it does not exist (min 12 characters). Remove it after you sign in and change the password. |
-| `PLATFORM_ADMIN_EMAIL` | Receives operational alerts (e.g. a workspace locked for non-payment).                                                                                        |
+| `PLATFORM_ADMIN_EMAIL` | Receives operational alerts (e.g. a workspace locked for non-payment) and messages from the website contact form.                                             |
 
 ### Setting up the super admin panel — step by step
 

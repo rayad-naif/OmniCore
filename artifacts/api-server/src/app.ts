@@ -22,6 +22,12 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { publicAppUrl } = require('./lib/env');
+const { normalizeEmail } = require('./lib/accounts');
+const {
+  isFinishedTransaction,
+  subscriptionTrialEnd,
+} = require('./lib/paddleEvents');
+const { rateLimit } = require('./middleware/rateLimit');
 const { ghlWebhookHandler } = require('./controllers/integrations.controller');
 const { isAgencyOrigin } = require('./lib/agencies');
 const {
@@ -496,7 +502,10 @@ app.post(
       try {
         await provisionTenantFromPaddleEvent(event);
       } catch (err) {
+        // A non-2xx answer makes Paddle retry, so a customer who paid during a
+        // short outage still gets their workspace. Provisioning is idempotent.
         logger.error({ err }, 'paddle_tenant_provision_failed');
+        return res.status(500).json({ error: 'Provisioning failed' });
       }
 
       return res.status(200).json({ received: true });
@@ -560,6 +569,8 @@ async function provisionTenantFromPaddlePublicCheckout({
       paddleCustomerId,
     ]);
 
+    // Already set up. Plan and status changes come from subscription events; a
+    // renewal's transaction must not put an active workspace back on trial.
     const { rows: existing } = await client.query(
       `SELECT id FROM tenants WHERE paddle_customer_id = $1 LIMIT 1`,
       [paddleCustomerId],
@@ -567,12 +578,10 @@ async function provisionTenantFromPaddlePublicCheckout({
     if (existing[0]?.id) {
       await client.query(
         `UPDATE tenants SET
-           plan = COALESCE($1, plan),
-           subscription_status = $4,
-           paddle_subscription_id = COALESCE($2, paddle_subscription_id),
+           paddle_subscription_id = COALESCE(paddle_subscription_id, $1),
            updated_at = NOW()
-         WHERE id = $3`,
-        [plan, paddleSubscriptionId || null, existing[0].id, status],
+         WHERE id = $2 AND subscription_status <> 'cancelled'`,
+        [paddleSubscriptionId || null, existing[0].id],
       );
       await client.query('COMMIT');
       return existing[0].id as string;
@@ -604,9 +613,15 @@ async function provisionTenantFromPaddlePublicCheckout({
          (tenant_id, name, email, role, password_hash, is_active)
        VALUES ($1, $2, $3, 'admin', $4, true)
        RETURNING id`,
-      [tenantId, displayName, email, passwordHash],
+      [tenantId, displayName, normalizeEmail(email), passwordHash],
     );
     const agentId = agentRows[0].id as string;
+
+    // A first brand, so the workspace is usable straight away.
+    await client.query(
+      `INSERT INTO brands (tenant_id, brand_name) VALUES ($1, $2)`,
+      [tenantId, companyName],
+    );
 
     rawToken = crypto.randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
@@ -628,14 +643,18 @@ async function provisionTenantFromPaddlePublicCheckout({
   // Side effects run only for the winning call, and outside the lock/txn so we
   // never hold the advisory lock during email/network I/O.
   if (created) {
+    await applyPlanFeatures(tenantId, plan);
     const setupLink = `${publicAppUrl()}/dashboard/?reset_token=${rawToken}`;
-    await sendAgentInviteEmail({
+    const emailSent = await sendAgentInviteEmail({
       to: email,
       name: displayName,
       inviteLink: setupLink,
       companyName,
     });
-    await applyPlanFeatures(tenantId, plan);
+    if (!emailSent) {
+      // The customer has paid and cannot get in without this email.
+      logger.error({ tenantId, email }, 'paid_customer_setup_email_not_sent');
+    }
     logger.info({ tenantId, email, plan }, 'paddle_public_tenant_provisioned');
   }
 
@@ -659,7 +678,7 @@ async function provisionTenantFromPaddleEvent(
       (data.transaction_details as Record<string, Record<string, string>>)
         ?.custom_data ||
       {};
-    const tenantId = customData.tenant_id;
+    let tenantId: string | undefined = customData.tenant_id;
     const email = customData.email;
     const items =
       (data.items as Array<{
@@ -671,9 +690,18 @@ async function provisionTenantFromPaddleEvent(
     const status = mapPaddleStatus(data.status as string);
 
     if (!tenantId) {
-      // Public checkout — no tenant yet, create one.
-      if (email && customerId) {
-        const createdTenantId = await provisionTenantFromPaddlePublicCheckout({
+      // Bought on the public site: later events carry no tenant id, so find the
+      // workspace by its Paddle ids, or create it on the first event.
+      const { rows: known } = await pool.query(
+        `SELECT id FROM tenants
+          WHERE paddle_subscription_id = $1 OR paddle_customer_id = $2
+          ORDER BY (paddle_subscription_id = $1) DESC NULLS LAST LIMIT 1`,
+        [subId, customerId],
+      );
+      tenantId = known[0]?.id as string | undefined;
+      if (!tenantId) {
+        if (!email || !customerId) return;
+        tenantId = await provisionTenantFromPaddlePublicCheckout({
           email,
           plan: plan || 'starter',
           paddleCustomerId: customerId,
@@ -682,19 +710,21 @@ async function provisionTenantFromPaddleEvent(
           userName: customData.user_name || null,
           status,
         });
-        await notifyTenantAdmins(
-          createdTenantId,
-          'Your plan is now active',
-          'Plan activated',
-          `Your ${plan || 'subscription'} plan is now active. Thank you for subscribing!`,
-        );
       }
-      return;
     }
 
-    // Extract trial end date from Paddle's trial_dates field (present on trialing subs).
-    const trialDates = data.trial_dates as Record<string, string> | undefined;
-    const trialEndsAt = trialDates?.ends_at || null;
+    const trialEndsAt = subscriptionTrialEnd(data);
+    const { rows: before } = await pool.query(
+      `SELECT plan, subscription_status, paddle_subscription_id
+         FROM tenants WHERE id = $1`,
+      [tenantId],
+    );
+    // Paddle sends subscription.updated for many reasons; email admins only
+    // when something they care about changed.
+    const changed =
+      before[0]?.plan !== (plan || before[0]?.plan) ||
+      before[0]?.subscription_status !== status ||
+      before[0]?.paddle_subscription_id !== subId;
 
     await pool.query(
       `UPDATE tenants SET
@@ -704,7 +734,7 @@ async function provisionTenantFromPaddleEvent(
          subscription_status     = $4,
          trial_ends_at           = COALESCE($6, trial_ends_at),
          grace_period_ends_at    = CASE
-                                     WHEN $4 = 'past_due' THEN NOW() + INTERVAL '7 days'
+                                     WHEN $4 = 'past_due' THEN COALESCE(grace_period_ends_at, NOW() + INTERVAL '7 days')
                                      WHEN $4 IN ('active','trialing','cancelled','paused') THEN NULL
                                      ELSE grace_period_ends_at
                                    END,
@@ -715,14 +745,16 @@ async function provisionTenantFromPaddleEvent(
     logger.info({ tenantId, plan, status }, 'paddle_tenant_provisioned');
 
     if (status === 'active' || status === 'trialing') {
-      await applyPlanFeatures(tenantId, plan);
-      await notifyTenantAdmins(
-        tenantId,
-        'Your plan is now active',
-        'Plan activated',
-        `Your ${plan || 'subscription'} plan is now active. Thank you for subscribing!`,
-      );
-    } else if (status === 'past_due') {
+      await applyPlanFeatures(tenantId, plan || before[0]?.plan || null);
+      if (changed) {
+        await notifyTenantAdmins(
+          tenantId,
+          'Your plan is now active',
+          'Plan activated',
+          `Your ${plan || 'subscription'} plan is now active. Thank you for subscribing!`,
+        );
+      }
+    } else if (status === 'past_due' && changed) {
       await notifyTenantAdmins(
         tenantId,
         'Payment issue on your subscription',
@@ -731,9 +763,7 @@ async function provisionTenantFromPaddleEvent(
       );
     }
   } else if (
-    eventType === 'transaction.created' ||
     eventType === 'transaction.completed' ||
-    eventType === 'transaction.ready' ||
     eventType === 'transaction.paid'
   ) {
     const customData = (data.custom_data as Record<string, string>) || {};
@@ -749,7 +779,8 @@ async function provisionTenantFromPaddleEvent(
     const customerId = data.customer_id as string;
     const subId = data.subscription_id as string | undefined;
 
-    if (email && customerId) {
+    // Checkouts from inside a workspace are handled by the subscription events.
+    if (email && customerId && !customData.tenant_id) {
       await provisionTenantFromPaddlePublicCheckout({
         email,
         plan: plan || 'starter',
@@ -863,6 +894,7 @@ startAuditRetentionJob();
 // and the later webhook reuse the tenant keyed by paddle_customer_id.
 app.post(
   '/api/billing/checkout/confirm',
+  rateLimit({ limit: 120, windowMs: 60 * 60 * 1000 }),
   async (req: express.Request, res: express.Response) => {
     const transactionId = String(
       (req.body as { transactionId?: string })?.transactionId || '',
@@ -881,7 +913,13 @@ app.post(
       if (!data)
         return res.status(404).json({ error: 'Transaction not found' });
 
+      // An opened checkout already has a transaction. Wait until it is finished.
+      if (!isFinishedTransaction(data)) {
+        return res.status(202).json({ provisioned: false, reason: 'pending' });
+      }
+
       const customData = (data.custom_data as Record<string, string>) || {};
+      if (customData.tenant_id) return res.json({ provisioned: true });
       const items =
         (data.items as Array<{
           price?: { custom_data?: { plan?: string } };
@@ -934,7 +972,7 @@ app.post(
         { transactionId, tenantId, plan },
         'checkout_confirm_provisioned',
       );
-      return res.json({ provisioned: true, tenantId });
+      return res.json({ provisioned: true });
     } catch (err) {
       logger.error(
         { err: (err as Error).message, transactionId },
@@ -1009,6 +1047,15 @@ if (process.env.SERVE_STATIC === 'true') {
   app.get(/^\/hrms\/.*/, noCsp, (_req, res) =>
     res.sendFile(path.join(hrmsDir, 'index.html')),
   );
+  // Pages that also have sub-pages (/help, /checkout) exist as both help.html and
+  // help/. express.static would pick the folder, so serve the page file first.
+  app.get(/^\/[\w/-]+$/, (req, res, next) => {
+    const page = path.join(marketingDir, `${req.path.replace(/\/$/, '')}.html`);
+    if (!fs.existsSync(page)) return next();
+    res.removeHeader('Content-Security-Policy');
+    res.setHeader('Cache-Control', 'no-cache');
+    return res.sendFile(page);
+  });
   app.use(
     noCsp,
     express.static(marketingDir, { extensions: ['html'], ...assetCache }),

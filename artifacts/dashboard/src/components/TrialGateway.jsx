@@ -10,21 +10,21 @@ const API_URL = import.meta.env.VITE_API_URL || '/api';
  * - Grace period (trial ended, ≤7 days): semi-transparent popup, dismissible
  *   for 24 h. Shows a countdown and CTA to the Billing tab.
  * - Hard lock (grace expired / cancelled / paused): full-screen opaque
- *   overlay, cannot be dismissed. All dashboard interactions are blocked.
+ *   overlay, cannot be dismissed. Only the Billing section stays reachable, so
+ *   the customer can pay to restore access.
  *
  * Super-admins are exempt so they can always access any workspace.
  */
 export default function TrialGateway({
   authFetch,
   agent,
+  section,
   onNavigate,
-  onCheckout,
 }) {
   const [lockState, setLockState] = useState(null);
   const [graceDaysLeft, setGraceDays] = useState(7);
   const [plan, setPlan] = useState(null);
   const [dismissed, setDismissed] = useState(false);
-  const [goingToBilling, setGoingTo] = useState(false);
 
   useEffect(() => {
     if (!authFetch) return;
@@ -57,19 +57,12 @@ export default function TrialGateway({
   }, []);
 
   const goToBilling = useCallback(() => {
-    setGoingTo(true);
-    if (lockState === 'locked' && onCheckout) {
-      onCheckout(plan);
-      setGoingTo(false);
-    } else {
-      onNavigate?.('billing');
-      setTimeout(() => setDismissed(true), 200);
-      setGoingTo(false);
-    }
-  }, [onNavigate, onCheckout, lockState, plan]);
+    onNavigate?.('billing');
+    if (lockState === 'grace') setDismissed(true);
+  }, [onNavigate, lockState]);
 
   if (agent?.isSuperAdmin) return null;
-  if (!lockState) return null;
+  if (!lockState || section === 'billing') return null;
   if (lockState === 'grace' && dismissed) return null;
 
   const isLocked = lockState === 'locked';
@@ -164,7 +157,6 @@ export default function TrialGateway({
         {/* CTA */}
         <button
           onClick={goToBilling}
-          disabled={goingToBilling}
           style={{
             display: 'block',
             width: '100%',
@@ -178,8 +170,6 @@ export default function TrialGateway({
             cursor: 'pointer',
             marginBottom: isLocked ? 0 : 14,
             boxShadow: '0 4px 18px rgba(109,40,217,0.4)',
-            transition: 'opacity .15s',
-            opacity: goingToBilling ? 0.7 : 1,
           }}
         >
           {isLocked ? 'Subscribe to Restore Access' : 'Add Payment Method'}
@@ -208,7 +198,7 @@ export default function TrialGateway({
             <strong style={{ color: '#64748b' }}>{plan || 'Trial'}</strong>
             &nbsp;·&nbsp;Contact{' '}
             <a
-              href="mailto:support@atelier-omnicore.com"
+              href="mailto:atelier@irofficial.com"
               style={{ color: '#7c3aed' }}
             >
               support

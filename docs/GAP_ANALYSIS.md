@@ -58,14 +58,13 @@ most needs.
 
 ## 5. Repository hygiene to fix before launch
 
-| Issue                                                                                                          | Recommendation                                                                |
-| -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| An RSA **private key** is committed in `attached_assets/` of a public repository.                              | Revoke it, rotate the OCI key, delete the file and purge it from git history. |
-| **Customer uploads** from the Replit era are committed under `artifacts/uploads/` (now ignored for new files). | Remove them from the repository and history.                                  |
-| Homepage **testimonial** ("Sarah Jenkins, TechFlow") and "thousands of teams" claim.                           | Replace with real customers or remove.                                        |
-| **Pricing page** is hard-coded; plans live in the database.                                                    | Render the pricing page from `/api/billing/plans` (public endpoint).          |
-| Legacy **Stripe** code paths remain (switched off).                                                            | Remove once no Stripe customers remain.                                       |
-| `attached_assets/` contains many prompt notes and screenshots.                                                 | Move out of the repository.                                                   |
+| Issue                                                                                                                     | Recommendation                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| An RSA **private key** was committed in `attached_assets/` of a public repository (file removed, still in git history).   | Replace the server key; anyone may have a copy. Make the repository private or purge the history. |
+| **Customer uploads** from the Replit era were committed under `artifacts/uploads/` (files removed, still in git history). | Purge them from history.                                                                          |
+| **Pricing page** is hard-coded; plans live in the database.                                                               | Render the pricing page from `/api/billing/plans` (public endpoint).                              |
+| Legacy **Stripe** code paths remain (switched off).                                                                       | Remove once no Stripe customers remain.                                                           |
+| `attached_assets/` contains many prompt notes and screenshots.                                                            | Move out of the repository.                                                                       |
 
 ## 6. Suggested order
 

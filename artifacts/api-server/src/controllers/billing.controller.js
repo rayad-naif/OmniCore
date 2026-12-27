@@ -31,6 +31,8 @@ const logger = require('../utils/logger');
 const billingProvider = require('../lib/billingProvider');
 const plansRepo = require('../lib/plansRepo');
 const { publicAppUrl } = require('../lib/env');
+const { emailInUse, isReservedEmail } = require('../lib/accounts');
+const { EMAIL_RE } = require('../lib/requestValidation');
 const { sendAccountUpdateEmail } = require('../services/email.service');
 
 // ─── Idempotent migration: ensure billing linkage columns exist ──────────────
@@ -363,13 +365,23 @@ async function createPublicCheckout(req, res) {
   if (!businessName)
     return res.status(400).json({ error: 'businessName is required' });
   if (!userName) return res.status(400).json({ error: 'userName is required' });
-  if (!email) return res.status(400).json({ error: 'email is required' });
+  if (!EMAIL_RE.test(email))
+    return res.status(400).json({ error: 'Enter a valid email address' });
   if (!plan) return res.status(400).json({ error: 'plan is required' });
 
   const target = await plansRepo.getPlanBySlug(plan);
   if (!target || !target.active || !target.self_serve || target.is_free) {
     return res.status(400).json({
       error: 'This plan is not available for checkout. Please contact sales.',
+    });
+  }
+
+  // Paying again with a registered email would create a second workspace that
+  // sign-in cannot reach. Those customers upgrade from Billing instead.
+  if ((await emailInUse(email)) || (await isReservedEmail(email))) {
+    return res.status(409).json({
+      error:
+        'This email already has an OmniCore account. Log in and choose your plan under Billing.',
     });
   }
 

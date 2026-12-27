@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Link } from "wouter";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { track } from "@/lib/analytics";
 
 type ConfirmState = "idle" | "confirming" | "done" | "pending";
 
@@ -33,6 +34,7 @@ export default function CheckoutSuccess() {
             const data = (await r.json()) as { provisioned?: boolean };
             if (data.provisioned) {
               setState("done");
+              track("start_trial", { transaction_id: txnId, plan: params.get("plan") || undefined });
               return;
             }
           }
@@ -65,16 +67,23 @@ export default function CheckoutSuccess() {
           </div>
         </div>
 
-        <h1 className="text-3xl font-bold font-serif mb-3">Your trial has started!</h1>
+        <h1 className="text-3xl font-bold font-serif mb-3">{state === "done" ? "Your trial has started!" : "Thank you!"}</h1>
         <p className="text-muted-foreground mb-6">
-          Your 14-day free trial of OmniCore is now active. Check your inbox — you'll receive
-          a confirmation from Paddle and a setup email from us shortly.
+          {state === "idle"
+            ? "If you have just finished checkout, check your inbox for a confirmation from Paddle and a setup email from us."
+            : "Check your inbox: you'll receive a confirmation from Paddle and a setup email from us shortly."}
         </p>
 
         {state === "confirming" && (
           <div className="flex items-center justify-center gap-2 text-sm text-[#B8892F] mb-6">
             <Loader2 className="w-4 h-4 animate-spin" />
             Setting up your workspace…
+          </div>
+        )}
+        {state === "pending" && (
+          <div className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2 mb-6">
+            We're still confirming your checkout with Paddle. If no setup email arrives within
+            15 minutes, write to us and we'll sort it out.
           </div>
         )}
         {state === "done" && (
@@ -94,7 +103,7 @@ export default function CheckoutSuccess() {
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <a href="/dashboard">
+          <a href="/dashboard/">
             <Button className="rounded-full px-8 bg-[#B8892F] hover:bg-[#9A7426] text-white font-semibold w-full sm:w-auto">
               Go to Dashboard
             </Button>

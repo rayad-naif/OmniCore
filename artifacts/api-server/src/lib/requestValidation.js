@@ -40,7 +40,42 @@ function validateTenantProvisionInput(body) {
   };
 }
 
+const text = (value, max) =>
+  typeof value === 'string' ? value.trim().slice(0, max) : '';
+
+function validateSignupInput(body) {
+  const companyName = text(body?.companyName, 200);
+  const adminName = text(body?.adminName, 120);
+  const adminEmail = text(body?.adminEmail, 254).toLowerCase();
+  const password = typeof body?.password === 'string' ? body.password : '';
+  if (!companyName || !adminName || !adminEmail || !password)
+    return {
+      ok: false,
+      error: 'companyName, adminName, adminEmail, and password are required',
+    };
+  if (!EMAIL_RE.test(adminEmail))
+    return { ok: false, error: 'Enter a valid email address' };
+  if (password.length < 8)
+    return { ok: false, error: 'Password must be at least 8 characters' };
+  return { ok: true, value: { companyName, adminName, adminEmail, password } };
+}
+
+function validateContactInput(body) {
+  const name = text(body?.name, 200);
+  const email = text(body?.email, 254).toLowerCase();
+  const company = text(body?.company, 200);
+  const message = text(body?.message, 5000);
+  if (!name || !email || !message)
+    return { ok: false, error: 'name, email and message are required' };
+  if (!EMAIL_RE.test(email))
+    return { ok: false, error: 'Enter a valid email address' };
+  return { ok: true, value: { name, email, company, message } };
+}
+
 module.exports = {
+  EMAIL_RE,
+  validateSignupInput,
+  validateContactInput,
   validateLoginInput,
   validateTenantProvisionInput,
   validateWidgetSessionInput,

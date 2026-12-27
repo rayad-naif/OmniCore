@@ -88,11 +88,13 @@ async function requireSuperAdmin(req, res, next) {
     );
     if (rows.length) return next();
 
-    // Bootstrap: if no super admin is configured, allow tenant admins
+    // Development bootstrap: with no super admin configured, allow tenant
+    // admins. Never in production, where anyone can sign up as one.
     const { rows: anyAdmin } = await pool.query(
       `SELECT 1 FROM super_admin_emails WHERE is_active = TRUE LIMIT 1`,
     );
     if (
+      process.env.NODE_ENV !== 'production' &&
       !process.env.SUPER_ADMIN_EMAIL &&
       !anyAdmin.length &&
       req.agent.role === 'admin'

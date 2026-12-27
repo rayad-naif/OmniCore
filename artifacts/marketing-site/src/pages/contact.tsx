@@ -6,37 +6,49 @@ import { Label } from "@/components/ui/label";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { track } from "@/lib/analytics";
 import { BookingCalendar } from "@/components/booking-calendar";
 
 export default function Contact() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmitting(true);
 
-    const form = e.target as HTMLFormElement;
-    const firstName = (form.elements.namedItem("firstName") as HTMLInputElement).value;
-    const lastName = (form.elements.namedItem("lastName") as HTMLInputElement).value;
-    const email = (form.elements.namedItem("email") as HTMLInputElement).value;
-    const company = (form.elements.namedItem("company") as HTMLInputElement).value;
-    const message = (form.elements.namedItem("message") as HTMLTextAreaElement).value;
+    const form = e.currentTarget;
+    const value = (name: string) =>
+      (form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement).value.trim();
+    const name = `${value("firstName")} ${value("lastName")}`;
+    const email = value("email");
+    const company = value("company");
+    const message = value("message");
 
-    const subject = encodeURIComponent(`OmniCore Enquiry from ${firstName} ${lastName}${company ? ` (${company})` : ""}`);
-    const body = encodeURIComponent(
-      `Name: ${firstName} ${lastName}\nEmail: ${email}${company ? `\nCompany: ${company}` : ""}\n\n${message}`
-    );
-    const mailto = `mailto:atelier@irofficial.com?subject=${subject}&body=${body}`;
-
-    window.location.href = mailto;
-
-    setTimeout(() => {
-      setIsSubmitting(false);
-      toast.success("Opening your email client…", {
-        description: "Your message is pre-filled and ready to send.",
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, company, message }),
       });
+      const data = (await res.json().catch(() => ({}))) as { delivered?: boolean };
+      if (!res.ok || !data.delivered) throw new Error("not delivered");
+      track("generate_lead");
+      toast.success("Message sent", { description: "Thank you. We'll reply by email." });
       form.reset();
-    }, 600);
+    } catch {
+      // Our server could not email the message, so hand it to the visitor's own
+      // email app and keep what they typed on the page.
+      const subject = encodeURIComponent(`OmniCore Enquiry from ${name}${company ? ` (${company})` : ""}`);
+      const body = encodeURIComponent(
+        `Name: ${name}\nEmail: ${email}${company ? `\nCompany: ${company}` : ""}\n\n${message}`
+      );
+      window.location.href = `mailto:atelier@irofficial.com?subject=${subject}&body=${body}`;
+      toast("Please send it from your email app", {
+        description: "We've filled the message in for you. You can also write to atelier@irofficial.com.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -109,12 +121,12 @@ export default function Contact() {
 
               <div className="bg-[#B8892F] text-white p-8 rounded-3xl shadow-lg relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-white/20 rounded-full blur-[40px]" />
-                <h3 className="font-bold text-xl mb-3 relative z-10 font-serif">Enterprise Support</h3>
+                <h3 className="font-bold text-xl mb-3 relative z-10 font-serif">Already a customer?</h3>
                 <p className="text-white/90 mb-6 relative z-10 text-sm">
-                  Existing enterprise customers have access to priority 24/7 phone support and a dedicated Slack channel.
+                  Write to us from the email address on your account and we'll look into it.
                 </p>
                 <a href="/dashboard/" className="text-sm font-semibold underline underline-offset-4 hover:text-white relative z-10">
-                  Login to view your dedicated PIN
+                  Log in to your workspace
                 </a>
               </div>
             </motion.div>

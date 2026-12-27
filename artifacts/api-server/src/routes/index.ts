@@ -15,6 +15,9 @@ const authRouter: IRouter = require('../controllers/auth.controller');
 const signupRouter: IRouter = require('../controllers/signup.controller');
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
+const contactRouter: IRouter = require('../controllers/contact.controller');
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const tenantRouter: IRouter = require('../controllers/tenant.controller');
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -117,6 +120,9 @@ router.use('/auth', authRouter);
 
 // ── Signup (unauthenticated, public) ─────────────────────────────────────────
 router.use('/auth/signup', signupRouter);
+
+// ── Marketing site contact form (unauthenticated, public) ────────────────────
+router.use('/contact', contactRouter);
 
 // ── Widget — unauthenticated, CORS * (embedded on customer sites) ─────────────
 router.use('/widget', widgetRouter);

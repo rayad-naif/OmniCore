@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { ensurePaddle } from './lib/paddle'
 import { checkoutMode } from './lib/checkout'
 import {
   buildMessageGroups, defaultPermsForRole, extractEmailDomain, FEATURE_META,
@@ -5291,34 +5290,8 @@ function Dashboard() {
       <TrialGateway
         authFetch={authFetch}
         agent={agent}
+        section={section}
         onNavigate={setSection}
-        onCheckout={async (plan: string) => {
-          try {
-            const r = await authFetch(`${API}/billing/checkout`, {
-              method: 'POST',
-              body: JSON.stringify({ plan }),
-            })
-            if (!r.ok) { setSection('billing'); return }
-            const result = await r.json() as { url?: string; transactionId?: string; provider?: string }
-            const paddle = await ensurePaddle(null)
-            if (result.transactionId && paddle && result.provider === 'paddle') {
-              paddle.Checkout.open({
-                transactionId: result.transactionId,
-                settings: {
-                  successUrl: `${window.location.origin}/dashboard/`,
-                  displayMode: 'overlay',
-                  theme: 'light',
-                },
-              })
-            } else if (result.url) {
-              window.location.href = result.url
-            } else {
-              setSection('billing')
-            }
-          } catch {
-            setSection('billing')
-          }
-        }}
       />
 
     </div>

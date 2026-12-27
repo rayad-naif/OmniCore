@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { Link } from "wouter";
 import { ShieldCheck } from "lucide-react";
 
-const LAST_UPDATED = "June 29, 2026";
+const LAST_UPDATED = "December 27, 2026";
 const COMPANY = "IR Atelier (Idylle Radieuse)";
 const PRODUCT = "OmniCore";
 const OWNER = "Rayad Haider Farooqi";
@@ -193,10 +193,17 @@ export default function Privacy() {
                     <td className="px-4 py-3">Visitor session identity for the chat widget</td>
                     <td className="px-4 py-3">30 days</td>
                   </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-mono text-xs">_ga, _ga_*</td>
+                    <td className="px-4 py-3">Google Analytics on our marketing site, only if you accept</td>
+                    <td className="px-4 py-3">Up to 2 years</td>
+                  </tr>
                 </tbody>
               </table>
               <p className="mt-4">
-                We do not use advertising or third-party tracking cookies. You can disable cookies in your browser
+                Google Analytics helps us understand how our marketing site is used. It stays off unless you accept
+                it in the cookie notice. To change your choice, clear this site's data in your browser and the notice
+                will appear again. We do not use advertising cookies. You can disable cookies in your browser
                 settings, but this may impair the functionality of the Service.
               </p>
             </section>

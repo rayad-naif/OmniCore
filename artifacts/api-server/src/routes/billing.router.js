@@ -17,6 +17,7 @@
 const express = require('express');
 const { Router } = express;
 const { requireAuth, requirePermission } = require('../middleware/auth');
+const { rateLimit } = require('../middleware/rateLimit');
 const { pool } = require('../lib/db');
 const logger = require('../utils/logger');
 const {
@@ -31,8 +32,11 @@ const {
 const router = Router();
 
 // ── Public checkout (no auth — for marketing site visitors) ──────────────────
-// Rate-limited implicitly by Stripe's own checkout session creation.
-router.post('/billing/checkout/public', createPublicCheckout);
+router.post(
+  '/billing/checkout/public',
+  rateLimit({ limit: 40, windowMs: 60 * 60 * 1000 }),
+  createPublicCheckout,
+);
 
 // ── Authenticated billing routes (gated by the 'billing' feature permission) ──
 router.get(
