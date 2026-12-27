@@ -225,6 +225,12 @@ export interface SubscriptionInfo {
   gracePeriodEndsAt: string | null;
   currentPeriodEnd: string | null;
 }
+export interface PlanUsage {
+  seats: number;
+  seatLimit: number | null;
+  conversations: number;
+  conversationLimit: number | null;
+}
 export interface BillingStatus {
   provider: string;
   connected: boolean;

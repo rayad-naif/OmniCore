@@ -21,6 +21,7 @@ const {
   isSuperAdminAgent,
 } = require('../middleware/auth');
 const { isReservedEmail } = require('../lib/accounts');
+const { seatLimitError } = require('../lib/planLimits');
 const logger = require('../utils/logger');
 const { sendAgentInviteEmail } = require('../services/email.service');
 const {
@@ -68,6 +69,27 @@ router.get('/', requireRole('admin'), async (req, res, next) => {
   }
 });
 
+// Runs the INSERT only while the plan has a free seat.
+async function createWithinSeatLimit(tenantId, sql, params) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const limitError = await seatLimitError(client, tenantId);
+    if (limitError) {
+      await client.query('ROLLBACK');
+      return { limitError };
+    }
+    const { rows } = await client.query(sql, params);
+    await client.query('COMMIT');
+    return { agent: rows[0] };
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 // ─── POST /api/agents ─────────────────────────────────────────────────────────
 // Invites (creates) an agent. The agent is created with a random throwaway
 // password and emailed a "set your password" link (valid 7 days) via platform
@@ -107,7 +129,8 @@ router.post('/', requireRole('admin'), async (req, res, next) => {
     // Random throwaway password — the agent sets their own via the invite link.
     const randomPassword = crypto.randomBytes(24).toString('hex');
     const password_hash = await bcrypt.hash(randomPassword, 10);
-    const { rows } = await pool.query(
+    const { agent, limitError } = await createWithinSeatLimit(
+      req.agent.tenantId,
       `INSERT INTO agents (tenant_id, name, email, role, password_hash, is_active, permissions_json)
        VALUES ($1, $2, $3, $4, $5, true, $6)
        RETURNING id, name, email, role, is_active, permissions_json, created_at`,
@@ -120,7 +143,7 @@ router.post('/', requireRole('admin'), async (req, res, next) => {
         JSON.stringify(perms),
       ],
     );
-    const agent = rows[0];
+    if (limitError) return res.status(403).json({ error: limitError });
 
     // Issue a set-password token (reusing the password reset table, 7-day expiry).
     const rawToken = crypto.randomBytes(32).toString('hex');

@@ -32,6 +32,7 @@ const billingProvider = require('../lib/billingProvider');
 const plansRepo = require('../lib/plansRepo');
 const { publicAppUrl } = require('../lib/env');
 const { emailInUse, isReservedEmail } = require('../lib/accounts');
+const { planUsage } = require('../lib/planLimits');
 const { EMAIL_RE } = require('../lib/requestValidation');
 const { sendAccountUpdateEmail } = require('../services/email.service');
 
@@ -323,23 +324,15 @@ async function getSubscription(req, res) {
 async function getUsage(req, res) {
   const tenantId = req.agent?.tenantId;
 
-  const [seats, convos, articles] = await Promise.all([
-    pool.query(
-      'SELECT COUNT(*) FROM agents WHERE tenant_id=$1 AND is_active=true',
-      [tenantId],
-    ),
-    pool.query(
-      "SELECT COUNT(*) FROM conversations WHERE tenant_id=$1 AND created_at >= date_trunc('month', NOW())",
-      [tenantId],
-    ),
+  const [usage, articles] = await Promise.all([
+    planUsage(pool.query.bind(pool), tenantId),
     pool.query('SELECT COUNT(*) FROM knowledge_articles WHERE tenant_id=$1', [
       tenantId,
     ]),
   ]);
 
   return res.json({
-    seats: parseInt(seats.rows[0].count, 10),
-    conversations: parseInt(convos.rows[0].count, 10),
+    ...usage,
     articles: parseInt(articles.rows[0].count, 10),
   });
 }
