@@ -13,7 +13,14 @@ export type TicketStatus =
   | 'waiting_on_customer'
   | 'resolved'
   | 'closed';
-export type Channel = 'email' | 'widget' | 'api' | 'whatsapp' | 'sms';
+export type Channel =
+  | 'email'
+  | 'widget'
+  | 'api'
+  | 'whatsapp'
+  | 'sms'
+  | 'messenger'
+  | 'instagram';
 export type Priority = 'low' | 'normal' | 'high' | 'urgent';
 export type Sender = 'agent' | 'visitor' | 'bot' | 'system';
 export type Section =
@@ -41,6 +48,8 @@ export type Section =
   | 'communities'
   | 'team_chat'
   | 'phone_channels'
+  | 'meta'
+  | 'ads'
   | 'stores'
   | 'custom';
 export type StatusFilter = 'all' | Status;
