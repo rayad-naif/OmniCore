@@ -134,7 +134,9 @@ describe('site service helpers', () => {
     expect(
       svc.verifyPreview(
         'site-1',
-        t.replace(/.$/, (c: string) => (c === 'a' ? 'b' : 'a')),
+        // Change the first signature character: the last one carries padding
+        // bits, so changing it can still decode to the same signature.
+        t.replace(/\../, (c: string) => (c === '.a' ? '.b' : '.a')),
       ),
     ).toBe(false);
     expect(
