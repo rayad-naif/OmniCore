@@ -273,3 +273,23 @@ export const CHANNELS = [
   'Instagram',
   'Voice',
 ];
+
+/**
+ * What each plan includes, matching the app's per-plan switches: AI (assistant
+ * and call center) needs Growth or Enterprise; HR, invoices & payments and online
+ * stores are switched on per plan by the platform admin, so they're add-ons.
+ */
+export type PlanSlug = 'starter' | 'growth' | 'enterprise';
+export type Availability = 'included' | 'not' | 'addon';
+const AI_ONLY = new Set(['ai', 'voice']);
+const ADDONS = new Set(['hr', 'payments', 'stores']);
+
+export function availability(productId: string, plan: PlanSlug): Availability {
+  if (ADDONS.has(productId)) return 'addon';
+  if (AI_ONLY.has(productId)) return plan === 'starter' ? 'not' : 'included';
+  return 'included';
+}
+
+export function includedTools(plan: PlanSlug) {
+  return ALL_PRODUCTS.filter((p) => availability(p.id, plan) === 'included');
+}

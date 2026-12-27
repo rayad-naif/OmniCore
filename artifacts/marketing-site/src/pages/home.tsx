@@ -424,7 +424,7 @@ const TRUST = [
 const FAQ = [
   {
     q: 'Do I need all of it?',
-    a: 'No. Everything is included in your workspace, and you switch on only what you use. Many teams start with the inbox and add the CRM, workflows and site builder later.',
+    a: 'No. Most tools come with every plan and you use only what you need: many teams start with the inbox and add the CRM, workflows and site builder later. AI features start on the Growth plan, and HR, invoices & payments and online stores are add-ons.',
   },
   {
     q: 'Which channels can customers reach us on?',
