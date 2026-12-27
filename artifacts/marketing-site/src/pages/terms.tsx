@@ -11,12 +11,12 @@ const CONTACT_PHONE = "+923294816780";
 
 export default function Terms() {
   return (
-    <div className="bg-[#F5EDE0] min-h-screen">
+    <div className="bg-[#F8F7F4] min-h-screen">
       <div className="container mx-auto px-4 md:px-8 py-16 max-w-4xl">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
           <div className="flex items-center gap-3 mb-3">
-            <FileText className="text-[#C9A450]" size={22} />
-            <span className="text-xs uppercase tracking-widest text-[#C9A450] font-semibold">Legal</span>
+            <FileText className="text-[#B8892F]" size={22} />
+            <span className="text-xs uppercase tracking-widest text-[#B8892F] font-semibold">Legal</span>
           </div>
           <h1 className="font-serif text-4xl md:text-5xl font-bold text-foreground mb-3">Terms of Service</h1>
           <p className="text-sm text-muted-foreground mb-12">Last updated: {LAST_UPDATED}</p>
@@ -224,21 +224,21 @@ export default function Terms() {
 
             <section>
               <h2 className="font-serif text-2xl font-bold text-foreground mb-4">17. Contact</h2>
-              <div className="mt-3 p-4 bg-white/50 rounded-xl border border-[#C9A450]/20 space-y-1 text-sm">
+              <div className="mt-3 p-4 bg-white/50 rounded-xl border border-[#B8892F]/20 space-y-1 text-sm">
                 <p><strong>{OWNER}</strong></p>
                 <p>{COMPANY}</p>
                 <p>Multan, Punjab, Pakistan</p>
-                <p>Email: <a href={`mailto:${CONTACT_EMAIL}`} className="text-[#C9A450] hover:underline">{CONTACT_EMAIL}</a></p>
-                <p>Phone: <a href={`tel:${CONTACT_PHONE}`} className="text-[#C9A450] hover:underline">{CONTACT_PHONE}</a></p>
+                <p>Email: <a href={`mailto:${CONTACT_EMAIL}`} className="text-[#B8892F] hover:underline">{CONTACT_EMAIL}</a></p>
+                <p>Phone: <a href={`tel:${CONTACT_PHONE}`} className="text-[#B8892F] hover:underline">{CONTACT_PHONE}</a></p>
               </div>
             </section>
 
           </div>
 
-          <div className="mt-16 pt-8 border-t border-[#C9A450]/20 flex flex-col sm:flex-row gap-4 text-sm text-muted-foreground">
-            <Link href="/privacy" className="hover:text-[#C9A450] transition-colors">Privacy Policy</Link>
-            <Link href="/refunds" className="hover:text-[#C9A450] transition-colors">Refund Policy</Link>
-            <Link href="/contact" className="hover:text-[#C9A450] transition-colors">Contact Us</Link>
+          <div className="mt-16 pt-8 border-t border-[#B8892F]/20 flex flex-col sm:flex-row gap-4 text-sm text-muted-foreground">
+            <Link href="/privacy" className="hover:text-[#B8892F] transition-colors">Privacy Policy</Link>
+            <Link href="/refunds" className="hover:text-[#B8892F] transition-colors">Refund Policy</Link>
+            <Link href="/contact" className="hover:text-[#B8892F] transition-colors">Contact Us</Link>
           </div>
         </motion.div>
       </div>

@@ -7,14 +7,14 @@
 //   2. Client runtime (`applyMeta`) — keeps the document head in sync as the SPA
 //      navigates between routes so Google's render pass and the browser tab match.
 
-export const SITE_URL = "https://omnicore.irofficial.com";
-export const SITE_NAME = "Atelier OmniCore";
-export const SITE_LOCALE = "en_US";
+export const SITE_URL = 'https://omnicore.irofficial.com';
+export const SITE_NAME = 'Atelier OmniCore';
+export const SITE_LOCALE = 'en_US';
 // Shared social-card image. Uses the lightweight 1280x720 JPEG (~55KB) instead of
 // the 6.7MB opengraph.png, which exceeded X/Twitter's summary card size limit.
 export const OG_IMAGE = `${SITE_URL}/opengraph.jpg`;
 export const OG_IMAGE_ALT =
-  "Atelier OmniCore — AI-powered omnichannel helpdesk software";
+  'Atelier OmniCore — AI-powered omnichannel helpdesk software';
 
 export interface RouteMeta {
   /** Canonical path, always starting with "/". */
@@ -29,115 +29,127 @@ export interface RouteMeta {
 }
 
 const ORGANIZATION = {
-  "@type": "Organization",
-  name: "Atelier OmniCore",
-  legalName: "IR Atelier (Idylle Radieuse)",
+  '@type': 'Organization',
+  name: 'Atelier OmniCore',
+  legalName: 'IR Atelier (Idylle Radieuse)',
   url: SITE_URL,
   description:
-    "Multi-tenant omnichannel helpdesk and AI customer support platform.",
+    'Multi-tenant omnichannel helpdesk and AI customer support platform.',
   address: {
-    "@type": "PostalAddress",
-    addressLocality: "Multan",
-    addressRegion: "Punjab",
-    addressCountry: "PK",
+    '@type': 'PostalAddress',
+    addressLocality: 'Multan',
+    addressRegion: 'Punjab',
+    addressCountry: 'PK',
   },
   contactPoint: {
-    "@type": "ContactPoint",
-    contactType: "customer support",
-    telephone: "+923294816780",
-    email: "atelier@irofficial.com",
+    '@type': 'ContactPoint',
+    contactType: 'customer support',
+    telephone: '+923294816780',
+    email: 'atelier@irofficial.com',
   },
 };
 
 const HOME_JSON_LD = {
-  "@context": "https://schema.org",
-  "@graph": [
+  '@context': 'https://schema.org',
+  '@graph': [
     ORGANIZATION,
     {
-      "@type": "SoftwareApplication",
-      name: "Atelier OmniCore",
-      applicationCategory: "BusinessApplication",
-      operatingSystem: "Web",
+      '@type': 'SoftwareApplication',
+      name: 'Atelier OmniCore',
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
       url: `${SITE_URL}/`,
       description:
-        "Premium multi-tenant SaaS platform that unifies email, chat, and social conversations in one AI-powered omnichannel helpdesk.",
+        'All-in-one business platform: an AI omnichannel inbox plus CRM, workflow automation, sites & funnels, campaigns, booking, point of sale and payments.',
+      featureList: [
+        'Omnichannel inbox: live chat, email, SMS, WhatsApp, Messenger, Instagram',
+        'AI assistant and AI call center',
+        'CRM pipelines, deals and tasks',
+        'Workflow automation',
+        'Email and SMS campaigns',
+        'Sites and funnels builder',
+        'Calendars and online booking',
+        'Point of sale and inventory',
+        'Invoices and payments',
+        'Communities and courses',
+      ],
       publisher: ORGANIZATION,
     },
   ],
 };
 
 const PRICING_JSON_LD = {
-  "@context": "https://schema.org",
-  "@type": "WebPage",
-  name: "OmniCore Pricing",
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: 'OmniCore Pricing',
   url: `${SITE_URL}/pricing`,
   description:
-    "Transparent pricing for OmniCore omnichannel helpdesk. All plans include a 14-day free trial. Taxes may apply and will be calculated at checkout.",
+    'Transparent pricing for OmniCore omnichannel helpdesk. All plans include a 14-day free trial. Taxes may apply and will be calculated at checkout.',
   mainEntity: {
-    "@type": "ItemList",
-    name: "OmniCore Subscription Plans",
+    '@type': 'ItemList',
+    name: 'OmniCore Subscription Plans',
     itemListElement: [
       {
-        "@type": "ListItem",
+        '@type': 'ListItem',
         position: 1,
         item: {
-          "@type": "Product",
-          name: "OmniCore Starter",
+          '@type': 'Product',
+          name: 'OmniCore Starter',
           description:
-            "For small teams. Up to 3 agents, 1 brand, live chat widget, email integration, basic reporting, 500 conversations per month. 14-day free trial, then $29.00 per month. Cancel anytime.",
-          brand: { "@type": "Brand", name: "Atelier OmniCore" },
+            'For small teams. Up to 3 agents, 1 brand, live chat widget, email integration, basic reporting, 500 conversations per month. 14-day free trial, then $29.00 per month. Cancel anytime.',
+          brand: { '@type': 'Brand', name: 'Atelier OmniCore' },
           offers: {
-            "@type": "Offer",
-            price: "29.00",
-            priceCurrency: "USD",
+            '@type': 'Offer',
+            price: '29.00',
+            priceCurrency: 'USD',
             priceSpecification: {
-              "@type": "UnitPriceSpecification",
-              price: "29.00",
-              priceCurrency: "USD",
+              '@type': 'UnitPriceSpecification',
+              price: '29.00',
+              priceCurrency: 'USD',
               billingIncrement: 1,
-              unitCode: "MON",
+              unitCode: 'MON',
               referenceQuantity: {
-                "@type": "QuantitativeValue",
+                '@type': 'QuantitativeValue',
                 value: 1,
-                unitCode: "MON",
+                unitCode: 'MON',
               },
             },
-            availability: "https://schema.org/InStock",
+            availability: 'https://schema.org/InStock',
             url: `${SITE_URL}/checkout?plan=starter`,
             description:
-              "14-day free trial, then $29.00 per month. Taxes may apply and will be calculated at checkout.",
+              '14-day free trial, then $29.00 per month. Taxes may apply and will be calculated at checkout.',
           },
         },
       },
       {
-        "@type": "ListItem",
+        '@type': 'ListItem',
         position: 2,
         item: {
-          "@type": "Product",
-          name: "OmniCore Growth",
+          '@type': 'Product',
+          name: 'OmniCore Growth',
           description:
-            "For scaling teams. Unlimited agents, up to 10 brands, AI bot deflection, advanced reporting, SMTP, 10,000 conversations per month. 14-day free trial, then $79.00 per month. Cancel anytime.",
-          brand: { "@type": "Brand", name: "Atelier OmniCore" },
+            'For scaling teams. Unlimited agents, up to 10 brands, AI bot deflection, advanced reporting, SMTP, 10,000 conversations per month. 14-day free trial, then $79.00 per month. Cancel anytime.',
+          brand: { '@type': 'Brand', name: 'Atelier OmniCore' },
           offers: {
-            "@type": "Offer",
-            price: "79.00",
-            priceCurrency: "USD",
+            '@type': 'Offer',
+            price: '79.00',
+            priceCurrency: 'USD',
             priceSpecification: {
-              "@type": "UnitPriceSpecification",
-              price: "79.00",
-              priceCurrency: "USD",
+              '@type': 'UnitPriceSpecification',
+              price: '79.00',
+              priceCurrency: 'USD',
               billingIncrement: 1,
-              unitCode: "MON",
+              unitCode: 'MON',
               referenceQuantity: {
-                "@type": "QuantitativeValue",
+                '@type': 'QuantitativeValue',
                 value: 1,
-                unitCode: "MON",
+                unitCode: 'MON',
               },
             },
-            availability: "https://schema.org/InStock",
+            availability: 'https://schema.org/InStock',
             url: `${SITE_URL}/checkout?plan=growth`,
             description:
-              "14-day free trial, then $79.00 per month. Taxes may apply and will be calculated at checkout.",
+              '14-day free trial, then $79.00 per month. Taxes may apply and will be calculated at checkout.',
           },
         },
       },
@@ -147,14 +159,14 @@ const PRICING_JSON_LD = {
 
 function webPage(name: string, path: string, description: string) {
   return {
-    "@context": "https://schema.org",
-    "@type": "WebPage",
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
     name,
     url: `${SITE_URL}${path}`,
     description,
     isPartOf: {
-      "@type": "WebSite",
-      name: "Atelier OmniCore",
+      '@type': 'WebSite',
+      name: 'Atelier OmniCore',
       url: SITE_URL,
     },
     publisher: ORGANIZATION,
@@ -163,126 +175,127 @@ function webPage(name: string, path: string, description: string) {
 
 export const routeMeta: RouteMeta[] = [
   {
-    path: "/",
-    title: "Atelier OmniCore — AI-Powered Omnichannel Helpdesk Software",
+    path: '/',
+    title:
+      'Atelier OmniCore — All-in-One Business Platform: Inbox, CRM, Automation & More',
     description:
-      "Atelier OmniCore is a premium multi-tenant SaaS platform that unifies email, chat, and social conversations in one AI-powered omnichannel helpdesk. 14-day free trial.",
-    ogType: "website",
+      'Atelier OmniCore brings live chat, email, SMS, WhatsApp, Messenger and Instagram into one AI inbox, with a CRM, workflow automation, sites & funnels, campaigns, booking, POS and payments. 14-day free trial.',
+    ogType: 'website',
     jsonLd: HOME_JSON_LD,
   },
   {
-    path: "/pricing",
-    title: "Pricing — Atelier OmniCore | Plans from $29/month",
+    path: '/pricing',
+    title: 'Pricing — Atelier OmniCore | Plans from $29/month',
     description:
-      "OmniCore pricing: Starter $29/month, Growth $79/month. Every plan includes a 14-day free trial. Taxes may apply and will be calculated at checkout.",
-    ogType: "website",
+      'OmniCore pricing: Starter $29/month, Growth $79/month. Every plan includes a 14-day free trial. Taxes may apply and will be calculated at checkout.',
+    ogType: 'website',
     jsonLd: PRICING_JSON_LD,
   },
   {
-    path: "/contact",
-    title: "Contact — Atelier OmniCore",
+    path: '/contact',
+    title: 'Contact — Atelier OmniCore',
     description:
-      "Get in touch with the Atelier OmniCore team. Contact sales about Enterprise plans, ask about onboarding, or reach support for your omnichannel helpdesk.",
-    ogType: "website",
+      'Get in touch with the Atelier OmniCore team. Contact sales about Enterprise plans, ask about onboarding, or reach support for your omnichannel helpdesk.',
+    ogType: 'website',
     jsonLd: webPage(
-      "Contact Atelier OmniCore",
-      "/contact",
-      "Contact the Atelier OmniCore sales and support team.",
+      'Contact Atelier OmniCore',
+      '/contact',
+      'Contact the Atelier OmniCore sales and support team.',
     ),
   },
   {
-    path: "/features",
-    title: "Features — Atelier OmniCore Helpdesk",
+    path: '/features',
+    title: 'Features — Atelier OmniCore: 16 Tools in One Workspace',
     description:
-      "Every Atelier OmniCore feature: unified chat and email inbox, ticketing with SLAs, Gemini AI auto-replies and copilot, knowledge base training, live chat widget, CSAT analytics, team permissions, multi-brand workspaces and Paddle billing.",
-    ogType: "website",
+      'Every Atelier OmniCore feature: omnichannel inbox with AI, AI call center, team chat, CRM pipelines, workflow automation, email & SMS campaigns, sites & funnels, Facebook & Instagram Lead Ads, calendars, POS & inventory, invoices & payments, online stores, communities & courses, HR and reports.',
+    ogType: 'website',
     jsonLd: webPage(
-      "Atelier OmniCore Features",
-      "/features",
-      "A complete list of what Atelier OmniCore includes.",
+      'Atelier OmniCore Features',
+      '/features',
+      'A complete list of what Atelier OmniCore includes.',
     ),
   },
   {
-    path: "/help",
-    title: "Help Center — Atelier OmniCore",
+    path: '/help',
+    title: 'Help Center — Atelier OmniCore',
     description:
-      "Atelier OmniCore Help Center. Guides for setting up your omnichannel helpdesk, live chat widget, email integration, and AI bot deflection.",
-    ogType: "website",
+      'Atelier OmniCore Help Center. Guides for setting up your omnichannel helpdesk, live chat widget, email integration, and AI bot deflection.',
+    ogType: 'website',
     jsonLd: webPage(
-      "Atelier OmniCore Help Center",
-      "/help",
-      "Documentation and guides for the Atelier OmniCore omnichannel helpdesk.",
+      'Atelier OmniCore Help Center',
+      '/help',
+      'Documentation and guides for the Atelier OmniCore omnichannel helpdesk.',
     ),
   },
   {
-    path: "/help/google-workspace-forwarding",
-    title: "Google Workspace Email Forwarding — Atelier OmniCore Help",
+    path: '/help/google-workspace-forwarding',
+    title: 'Google Workspace Email Forwarding — Atelier OmniCore Help',
     description:
-      "Step-by-step guide to forwarding email from your Google Workspace (G Suite) mailbox to Atelier OmniCore so inbound messages become support conversations automatically.",
-    ogType: "article",
+      'Step-by-step guide to forwarding email from your Google Workspace (G Suite) mailbox to Atelier OmniCore so inbound messages become support conversations automatically.',
+    ogType: 'article',
     jsonLd: webPage(
-      "Google Workspace Email Forwarding",
-      "/help/google-workspace-forwarding",
-      "Forward Google Workspace email to OmniCore to automatically create support conversations.",
+      'Google Workspace Email Forwarding',
+      '/help/google-workspace-forwarding',
+      'Forward Google Workspace email to OmniCore to automatically create support conversations.',
     ),
   },
   {
-    path: "/help/microsoft-365-email-setup",
-    title: "Microsoft 365 Email Setup — Atelier OmniCore Help",
+    path: '/help/microsoft-365-email-setup',
+    title: 'Microsoft 365 Email Setup — Atelier OmniCore Help',
     description:
-      "Configure Microsoft 365 / Exchange Online mail flow rules to route your support mailbox into OmniCore. Covers per-mailbox forwarding and Exchange transport rules.",
-    ogType: "article",
+      'Configure Microsoft 365 / Exchange Online mail flow rules to route your support mailbox into OmniCore. Covers per-mailbox forwarding and Exchange transport rules.',
+    ogType: 'article',
     jsonLd: webPage(
-      "Microsoft 365 Email Setup",
-      "/help/microsoft-365-email-setup",
-      "Route Microsoft 365 support email to OmniCore using mail flow rules.",
+      'Microsoft 365 Email Setup',
+      '/help/microsoft-365-email-setup',
+      'Route Microsoft 365 support email to OmniCore using mail flow rules.',
     ),
   },
   {
-    path: "/help/ai-bot-setup",
-    title: "AI Bot Setup & Configuration — Atelier OmniCore Help",
+    path: '/help/ai-bot-setup',
+    title: 'AI Bot Setup & Configuration — Atelier OmniCore Help',
     description:
-      "Enable and configure the OmniCore AI bot: set bot persona, build your knowledge base, define handoff rules, and review deflection performance.",
-    ogType: "article",
+      'Enable and configure the OmniCore AI bot: set bot persona, build your knowledge base, define handoff rules, and review deflection performance.',
+    ogType: 'article',
     jsonLd: webPage(
-      "AI Bot Setup & Configuration",
-      "/help/ai-bot-setup",
+      'AI Bot Setup & Configuration',
+      '/help/ai-bot-setup',
       "Configure OmniCore's AI bot for automated deflection, handoff rules, and knowledge base management.",
     ),
   },
   {
-    path: "/terms",
-    title: "Terms of Service — Atelier OmniCore",
+    path: '/terms',
+    title: 'Terms of Service — Atelier OmniCore',
     description:
-      "Read the Terms of Service for Atelier OmniCore, the multi-tenant omnichannel helpdesk platform. Subscription terms, billing, trials, and acceptable use.",
-    ogType: "website",
+      'Read the Terms of Service for Atelier OmniCore, the multi-tenant omnichannel helpdesk platform. Subscription terms, billing, trials, and acceptable use.',
+    ogType: 'website',
     jsonLd: webPage(
-      "Terms of Service",
-      "/terms",
-      "The terms governing use of the Atelier OmniCore platform.",
+      'Terms of Service',
+      '/terms',
+      'The terms governing use of the Atelier OmniCore platform.',
     ),
   },
   {
-    path: "/privacy",
-    title: "Privacy Policy — Atelier OmniCore",
+    path: '/privacy',
+    title: 'Privacy Policy — Atelier OmniCore',
     description:
-      "Atelier OmniCore Privacy Policy. How we collect, use, and protect your data across our omnichannel helpdesk and customer support platform.",
-    ogType: "website",
+      'Atelier OmniCore Privacy Policy. How we collect, use, and protect your data across our omnichannel helpdesk and customer support platform.',
+    ogType: 'website',
     jsonLd: webPage(
-      "Privacy Policy",
-      "/privacy",
-      "How Atelier OmniCore collects, uses, and protects your data.",
+      'Privacy Policy',
+      '/privacy',
+      'How Atelier OmniCore collects, uses, and protects your data.',
     ),
   },
   {
-    path: "/refunds",
-    title: "Refund Policy — Atelier OmniCore",
+    path: '/refunds',
+    title: 'Refund Policy — Atelier OmniCore',
     description:
-      "Atelier OmniCore Refund Policy. New subscribers can request a full refund within 30 days. Learn how cancellations, trials, and refunds work.",
-    ogType: "website",
+      'Atelier OmniCore Refund Policy. New subscribers can request a full refund within 30 days. Learn how cancellations, trials, and refunds work.',
+    ogType: 'website',
     jsonLd: webPage(
-      "Refund Policy",
-      "/refunds",
+      'Refund Policy',
+      '/refunds',
       "Atelier OmniCore's refund, cancellation, and trial terms.",
     ),
   },
@@ -294,21 +307,21 @@ export const routeMeta: RouteMeta[] = [
  * the `noindex` signal instead of inheriting the home page's index directive.
  */
 export const NOT_FOUND_META: RouteMeta = {
-  path: "/404",
-  title: "Page Not Found — Atelier OmniCore",
-  description: "Sorry, the page you were looking for could not be found.",
-  ogType: "website",
+  path: '/404',
+  title: 'Page Not Found — Atelier OmniCore',
+  description: 'Sorry, the page you were looking for could not be found.',
+  ogType: 'website',
   jsonLd: null,
   noindex: true,
 };
 
 /** Normalize an incoming pathname to a canonical route key. */
 function normalizePath(pathname: string): string {
-  if (!pathname) return "/";
+  if (!pathname) return '/';
   // Strip query/hash and a single trailing slash (except root).
   let p = pathname.split(/[?#]/)[0];
-  if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
-  return p || "/";
+  if (p.length > 1 && p.endsWith('/')) p = p.slice(0, -1);
+  return p || '/';
 }
 
 /** Metadata for a path; falls back to the home entry for unknown routes. */
@@ -319,14 +332,14 @@ export function metaForPath(pathname: string): RouteMeta {
 
 function escapeHtml(value: string): string {
   return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 function canonicalUrl(path: string): string {
-  return path === "/" ? `${SITE_URL}/` : `${SITE_URL}${path}`;
+  return path === '/' ? `${SITE_URL}/` : `${SITE_URL}${path}`;
 }
 
 /**
@@ -340,8 +353,10 @@ export function renderHead(meta: RouteMeta): string {
   const tags = [
     `<title>${t}</title>`,
     `<meta name="description" content="${d}" />`,
-    `<meta name="robots" content="${meta.noindex ? "noindex, follow" : "index, follow"}" />`,
-    meta.noindex ? "" : `<link rel="canonical" href="${escapeHtml(canonical)}" />`,
+    `<meta name="robots" content="${meta.noindex ? 'noindex, follow' : 'index, follow'}" />`,
+    meta.noindex
+      ? ''
+      : `<link rel="canonical" href="${escapeHtml(canonical)}" />`,
     `<meta property="og:site_name" content="${escapeHtml(SITE_NAME)}" />`,
     `<meta property="og:locale" content="${escapeHtml(SITE_LOCALE)}" />`,
     `<meta property="og:title" content="${t}" />`,
@@ -358,14 +373,14 @@ export function renderHead(meta: RouteMeta): string {
   ];
   if (meta.jsonLd) {
     // Escape "<" to avoid breaking out of the <script> element.
-    const json = JSON.stringify(meta.jsonLd).replace(/</g, "\\u003c");
+    const json = JSON.stringify(meta.jsonLd).replace(/</g, '\\u003c');
     // Same id the client uses in applyMeta(), so hydration/navigation replaces
     // this block instead of appending a duplicate, stale JSON-LD script.
     tags.push(
       `<script id="route-jsonld" type="application/ld+json">${json}</script>`,
     );
   }
-  return tags.filter(Boolean).join("\n    ");
+  return tags.filter(Boolean).join('\n    ');
 }
 
 /**
@@ -373,13 +388,13 @@ export function renderHead(meta: RouteMeta): string {
  * Mirrors `renderHead` so SPA navigation keeps head tags route-correct.
  */
 export function applyMeta(meta: RouteMeta): void {
-  if (typeof document === "undefined") return;
+  if (typeof document === 'undefined') return;
   const canonical = canonicalUrl(meta.path);
 
   document.title = meta.title;
 
   const setMeta = (
-    selectorAttr: "name" | "property",
+    selectorAttr: 'name' | 'property',
     key: string,
     content: string,
   ) => {
@@ -387,28 +402,28 @@ export function applyMeta(meta: RouteMeta): void {
       `meta[${selectorAttr}="${key}"]`,
     );
     if (!el) {
-      el = document.createElement("meta");
+      el = document.createElement('meta');
       el.setAttribute(selectorAttr, key);
       document.head.appendChild(el);
     }
-    el.setAttribute("content", content);
+    el.setAttribute('content', content);
   };
 
-  setMeta("name", "description", meta.description);
-  setMeta("name", "robots", meta.noindex ? "noindex, follow" : "index, follow");
-  setMeta("property", "og:site_name", SITE_NAME);
-  setMeta("property", "og:locale", SITE_LOCALE);
-  setMeta("property", "og:title", meta.title);
-  setMeta("property", "og:description", meta.description);
-  setMeta("property", "og:type", meta.ogType);
-  setMeta("property", "og:url", canonical);
-  setMeta("property", "og:image", OG_IMAGE);
-  setMeta("property", "og:image:alt", OG_IMAGE_ALT);
-  setMeta("name", "twitter:card", "summary_large_image");
-  setMeta("name", "twitter:title", meta.title);
-  setMeta("name", "twitter:description", meta.description);
-  setMeta("name", "twitter:image", OG_IMAGE);
-  setMeta("name", "twitter:image:alt", OG_IMAGE_ALT);
+  setMeta('name', 'description', meta.description);
+  setMeta('name', 'robots', meta.noindex ? 'noindex, follow' : 'index, follow');
+  setMeta('property', 'og:site_name', SITE_NAME);
+  setMeta('property', 'og:locale', SITE_LOCALE);
+  setMeta('property', 'og:title', meta.title);
+  setMeta('property', 'og:description', meta.description);
+  setMeta('property', 'og:type', meta.ogType);
+  setMeta('property', 'og:url', canonical);
+  setMeta('property', 'og:image', OG_IMAGE);
+  setMeta('property', 'og:image:alt', OG_IMAGE_ALT);
+  setMeta('name', 'twitter:card', 'summary_large_image');
+  setMeta('name', 'twitter:title', meta.title);
+  setMeta('name', 'twitter:description', meta.description);
+  setMeta('name', 'twitter:image', OG_IMAGE);
+  setMeta('name', 'twitter:image:alt', OG_IMAGE_ALT);
 
   let link = document.head.querySelector<HTMLLinkElement>(
     'link[rel="canonical"]',
@@ -417,19 +432,19 @@ export function applyMeta(meta: RouteMeta): void {
     if (link) link.remove();
   } else {
     if (!link) {
-      link = document.createElement("link");
-      link.setAttribute("rel", "canonical");
+      link = document.createElement('link');
+      link.setAttribute('rel', 'canonical');
       document.head.appendChild(link);
     }
-    link.setAttribute("href", canonical);
+    link.setAttribute('href', canonical);
   }
 
-  const existing = document.getElementById("route-jsonld");
+  const existing = document.getElementById('route-jsonld');
   if (existing) existing.remove();
   if (meta.jsonLd) {
-    const script = document.createElement("script");
-    script.id = "route-jsonld";
-    script.type = "application/ld+json";
+    const script = document.createElement('script');
+    script.id = 'route-jsonld';
+    script.type = 'application/ld+json';
     script.textContent = JSON.stringify(meta.jsonLd);
     document.head.appendChild(script);
   }

@@ -11,10 +11,10 @@ export default function HelpAiBotSetup() {
             Back to Help Center
           </Link>
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-[#C9A450]/10 flex items-center justify-center">
-              <Bot className="w-5 h-5 text-[#C9A450]" />
+            <div className="w-10 h-10 rounded-xl bg-[#B8892F]/10 flex items-center justify-center">
+              <Bot className="w-5 h-5 text-[#B8892F]" />
             </div>
-            <span className="text-sm font-medium text-[#C9A450]">Bot &amp; AI</span>
+            <span className="text-sm font-medium text-[#B8892F]">Bot &amp; AI</span>
           </div>
           <h1 className="text-3xl md:text-4xl font-bold tracking-tight mb-4 font-serif">
             AI Bot Setup &amp; Configuration
@@ -67,7 +67,7 @@ export default function HelpAiBotSetup() {
               directly determines answer accuracy.
             </p>
 
-            <div className="not-prose p-5 rounded-2xl bg-gradient-to-br from-[#C9A450]/10 to-transparent border border-[#C9A450]/20 my-6">
+            <div className="not-prose p-5 rounded-2xl bg-gradient-to-br from-[#B8892F]/10 to-transparent border border-[#B8892F]/20 my-6">
               <div className="flex items-center gap-2 mb-3">
                 <Lightbulb className="w-5 h-5 text-[#8B6914]" />
                 <h3 className="font-bold text-[#8B6914] m-0">Knowledge Base Tips</h3>
@@ -102,7 +102,7 @@ export default function HelpAiBotSetup() {
                 { rule: "Conversation tagged as billing or legal", action: "Skip bot, route directly to agent" },
               ].map((item, i) => (
                 <div key={i} className="flex items-start gap-3 p-3 rounded-lg border border-border/50 bg-card">
-                  <CheckCircle className="w-5 h-5 text-[#C9A450] mt-0.5 shrink-0" />
+                  <CheckCircle className="w-5 h-5 text-[#B8892F] mt-0.5 shrink-0" />
                   <div>
                     <p className="text-sm font-medium">{item.rule}</p>
                     <p className="text-xs text-muted-foreground">{item.action}</p>

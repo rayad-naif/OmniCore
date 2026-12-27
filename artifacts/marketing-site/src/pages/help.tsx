@@ -47,8 +47,8 @@ export default function Help() {
 
           <article id="getting-started" className="bg-card border border-border/50 rounded-3xl p-6 md:p-10 shadow-sm">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-[#C9A450]/10 flex items-center justify-center">
-                <Settings className="w-5 h-5 text-[#C9A450]" />
+              <div className="w-10 h-10 rounded-xl bg-[#B8892F]/10 flex items-center justify-center">
+                <Settings className="w-5 h-5 text-[#B8892F]" />
               </div>
               <div>
                 <h2 className="text-2xl font-bold">Getting Started</h2>
@@ -65,12 +65,12 @@ export default function Help() {
                 { title: "3. Invite your agents", desc: "Add team members and assign roles (Admin, Agent, Viewer)." },
                 { title: "4. Embed the widget", desc: "Copy the script tag to your website's <head>." },
               ].map((step, i) => (
-                <div key={i} className="flex items-center justify-between p-4 rounded-xl border border-border/50 hover:border-[#C9A450]/30 hover:bg-[#F5EDE0]/50 transition-colors group">
+                <div key={i} className="flex items-center justify-between p-4 rounded-xl border border-border/50 hover:border-[#B8892F]/30 hover:bg-[#F8F7F4]/50 transition-colors group">
                   <div>
                     <h3 className="font-semibold">{step.title}</h3>
                     <p className="text-sm text-muted-foreground mt-1">{step.desc}</p>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-[#C9A450] transition-colors" />
+                  <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-[#B8892F] transition-colors" />
                 </div>
               ))}
             </div>
@@ -78,8 +78,8 @@ export default function Help() {
 
           <article id="email-setup" className="bg-card border border-border/50 rounded-3xl p-6 md:p-10 shadow-sm">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-[#C9A450]/10 flex items-center justify-center">
-                <Mail className="w-5 h-5 text-[#C9A450]" />
+              <div className="w-10 h-10 rounded-xl bg-[#B8892F]/10 flex items-center justify-center">
+                <Mail className="w-5 h-5 text-[#B8892F]" />
               </div>
               <div>
                 <h2 className="text-2xl font-bold">Email Setup — Connecting Mailboxes</h2>
@@ -100,26 +100,26 @@ export default function Help() {
               <h3>Setup guides by provider</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6 not-prose">
                 <Link href="/help/google-workspace-forwarding">
-                  <Card className="shadow-none border-border/50 hover:border-[#C9A450]/30 hover:shadow-md transition-all cursor-pointer h-full">
+                  <Card className="shadow-none border-border/50 hover:border-[#B8892F]/30 hover:shadow-md transition-all cursor-pointer h-full">
                     <CardHeader className="p-4 pb-2">
                       <CardTitle className="text-base">Google Workspace (G Suite)</CardTitle>
                     </CardHeader>
                     <CardContent className="p-4 pt-0">
                       <CardDescription>Configure forwarding in Gmail settings</CardDescription>
-                      <p className="text-xs text-[#C9A450] mt-2 font-medium flex items-center gap-1">
+                      <p className="text-xs text-[#B8892F] mt-2 font-medium flex items-center gap-1">
                         Read guide <ChevronRight className="w-3 h-3" />
                       </p>
                     </CardContent>
                   </Card>
                 </Link>
                 <Link href="/help/microsoft-365-email-setup">
-                  <Card className="shadow-none border-border/50 hover:border-[#C9A450]/30 hover:shadow-md transition-all cursor-pointer h-full">
+                  <Card className="shadow-none border-border/50 hover:border-[#B8892F]/30 hover:shadow-md transition-all cursor-pointer h-full">
                     <CardHeader className="p-4 pb-2">
                       <CardTitle className="text-base">Microsoft 365</CardTitle>
                     </CardHeader>
                     <CardContent className="p-4 pt-0">
                       <CardDescription>Setup Exchange mail flow rules</CardDescription>
-                      <p className="text-xs text-[#C9A450] mt-2 font-medium flex items-center gap-1">
+                      <p className="text-xs text-[#B8892F] mt-2 font-medium flex items-center gap-1">
                         Read guide <ChevronRight className="w-3 h-3" />
                       </p>
                     </CardContent>
@@ -131,8 +131,8 @@ export default function Help() {
 
           <article id="bot-ai" className="bg-card border border-border/50 rounded-3xl p-6 md:p-10 shadow-sm">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-[#C9A450]/10 flex items-center justify-center">
-                <Bot className="w-5 h-5 text-[#C9A450]" />
+              <div className="w-10 h-10 rounded-xl bg-[#B8892F]/10 flex items-center justify-center">
+                <Bot className="w-5 h-5 text-[#B8892F]" />
               </div>
               <div>
                 <h2 className="text-2xl font-bold">Bot &amp; AI — Enabling the AI Bot</h2>
@@ -143,7 +143,7 @@ export default function Help() {
             <p className="text-muted-foreground mb-6">Configure your AI agent to deflect repetitive questions instantly.</p>
 
             <div className="grid gap-6">
-              <div className="p-6 rounded-2xl bg-gradient-to-br from-[#C9A450]/10 to-transparent border border-[#C9A450]/20">
+              <div className="p-6 rounded-2xl bg-gradient-to-br from-[#B8892F]/10 to-transparent border border-[#B8892F]/20">
                 <h3 className="font-bold text-lg text-[#8B6914] mb-2">Knowledge Base Tips</h3>
                 <p className="text-sm text-muted-foreground mb-4">
                   The AI Bot is only as good as the knowledge you feed it. Ensure your help articles are clear,
@@ -156,12 +156,12 @@ export default function Help() {
                 </ul>
               </div>
 
-              <Link href="/help/ai-bot-setup" className="flex items-center justify-between p-4 rounded-xl border border-border/50 hover:border-[#C9A450]/30 hover:bg-[#F5EDE0]/50 transition-colors group">
+              <Link href="/help/ai-bot-setup" className="flex items-center justify-between p-4 rounded-xl border border-border/50 hover:border-[#B8892F]/30 hover:bg-[#F8F7F4]/50 transition-colors group">
                 <div>
                   <h3 className="font-semibold">Full AI Bot Setup Guide</h3>
                   <p className="text-sm text-muted-foreground mt-1">Persona configuration, handoff rules, and performance review.</p>
                 </div>
-                <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-[#C9A450] transition-colors" />
+                <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-[#B8892F] transition-colors" />
               </Link>
 
               <div className="grid gap-4">
@@ -170,12 +170,12 @@ export default function Help() {
                   { title: "Set Handoff Rules", desc: "Determine when the bot should escalate to a human agent." },
                   { title: "Review Bot Performance", desc: "Analyze deflection rates and improve knowledge gaps." },
                 ].map((step, i) => (
-                  <div key={i} className="flex items-center justify-between p-4 rounded-xl border border-border/50 hover:border-[#C9A450]/30 hover:bg-[#F5EDE0]/50 transition-colors group">
+                  <div key={i} className="flex items-center justify-between p-4 rounded-xl border border-border/50 hover:border-[#B8892F]/30 hover:bg-[#F8F7F4]/50 transition-colors group">
                     <div>
                       <h3 className="font-semibold">{step.title}</h3>
                       <p className="text-sm text-muted-foreground mt-1">{step.desc}</p>
                     </div>
-                    <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-[#C9A450] transition-colors" />
+                    <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-[#B8892F] transition-colors" />
                   </div>
                 ))}
               </div>
