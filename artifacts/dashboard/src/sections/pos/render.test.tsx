@@ -9,6 +9,7 @@ import { Terminal } from './Terminal';
 import { CampaignsSection } from '../CampaignsSection';
 import { CalendarsSection } from '../CalendarsSection';
 import { CommunitiesSection } from '../CommunitiesSection';
+import { TeamChatSection } from '../TeamChatSection';
 
 const authFetch = async () => new Response('[]', { status: 200 });
 const boot: Boot = {
@@ -151,6 +152,11 @@ describe('POS pages render', () => {
       'Communities',
       <CommunitiesSection key="co" authFetch={authFetch} canEdit />,
       'New community',
+    ],
+    [
+      'Team chat',
+      <TeamChatSection key="tc" authFetch={authFetch} meId="m" isAdmin />,
+      'Direct messages',
     ],
   ])('%s', (_name, el, text) => {
     expect(renderToString(el)).toContain(text);
