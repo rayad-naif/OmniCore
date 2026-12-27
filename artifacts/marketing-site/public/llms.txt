@@ -1,10 +1,11 @@
 # Atelier OmniCore
 
-> Atelier OmniCore is a premium multi-tenant SaaS omnichannel helpdesk and AI customer support platform that unifies email, live chat, and social conversations into one AI-powered inbox. The product is operated by IR Atelier (Idylle Radieuse), based in Multan, Punjab, Pakistan. Every plan includes a 14-day free trial. Contact: atelier@irofficial.com, +92 329 4816780.
+> Atelier OmniCore is an all-in-one, multi-tenant business platform: an AI-powered omnichannel inbox (live chat, email, SMS, WhatsApp, Facebook Messenger, Instagram) plus an AI call center, team chat, CRM pipelines, workflow automation, email & SMS campaigns, a sites & funnels builder, Facebook & Instagram Lead Ads and Ads Manager, calendars and booking, point of sale and inventory, invoices and payments, online stores, communities and courses, and HR. The product is operated by IR Atelier (Idylle Radieuse), based in Multan, Punjab, Pakistan. Every plan includes a 14-day free trial. Contact: atelier@irofficial.com, +92 329 4816780.
 
 ## Main pages
 
-- [Home](https://omnicore.irofficial.com/): Product overview of the AI-powered omnichannel helpdesk — unified email, chat, and social support with a real-time agent dashboard and embeddable chat widget.
+- [Home](https://omnicore.irofficial.com/): Overview of the all-in-one platform — every customer channel in one AI inbox, plus CRM, automation, marketing, booking, sales and payments.
+- [Features](https://omnicore.irofficial.com/features): All 16 tools, grouped into talking to customers, winning business and running the business.
 - [Pricing](https://omnicore.irofficial.com/pricing): Plans and pricing. Starter $29/month, Growth $79/month, and a custom Enterprise plan. All plans include a 14-day free trial; taxes are calculated at checkout.
 - [Help Center](https://omnicore.irofficial.com/help): Setup guides for the omnichannel helpdesk, live chat widget, email integration, and AI bot deflection.
 - [Contact](https://omnicore.irofficial.com/contact): Reach the sales and support team, book a setup call, or ask about Enterprise plans.

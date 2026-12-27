@@ -53,15 +53,15 @@ export default function CheckoutSuccess() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#F5EDE0] flex items-center justify-center pt-16 pb-24 px-4">
+    <div className="min-h-screen bg-[#F8F7F4] flex items-center justify-center pt-16 pb-24 px-4">
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="max-w-lg w-full bg-white/70 backdrop-blur border border-[#C9A450]/20 rounded-3xl shadow-sm p-10 text-center"
+        className="max-w-lg w-full bg-white/70 backdrop-blur border border-[#B8892F]/20 rounded-3xl shadow-sm p-10 text-center"
       >
         <div className="flex justify-center mb-6">
-          <div className="w-16 h-16 rounded-full bg-[#C9A450]/10 flex items-center justify-center">
-            <CheckCircle2 className="w-9 h-9 text-[#C9A450]" />
+          <div className="w-16 h-16 rounded-full bg-[#B8892F]/10 flex items-center justify-center">
+            <CheckCircle2 className="w-9 h-9 text-[#B8892F]" />
           </div>
         </div>
 
@@ -72,7 +72,7 @@ export default function CheckoutSuccess() {
         </p>
 
         {state === "confirming" && (
-          <div className="flex items-center justify-center gap-2 text-sm text-[#C9A450] mb-6">
+          <div className="flex items-center justify-center gap-2 text-sm text-[#B8892F] mb-6">
             <Loader2 className="w-4 h-4 animate-spin" />
             Setting up your workspace…
           </div>
@@ -83,7 +83,7 @@ export default function CheckoutSuccess() {
           </div>
         )}
 
-        <div className="bg-[#C9A450]/8 border border-[#C9A450]/20 rounded-2xl p-4 text-sm text-left space-y-2 mb-8">
+        <div className="bg-[#B8892F]/8 border border-[#B8892F]/20 rounded-2xl p-4 text-sm text-left space-y-2 mb-8">
           <p className="font-semibold text-foreground">What's next?</p>
           <ol className="list-decimal list-inside space-y-1 text-muted-foreground">
             <li>Check your email for a workspace setup link.</li>
@@ -95,12 +95,12 @@ export default function CheckoutSuccess() {
 
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <a href="/dashboard">
-            <Button className="rounded-full px-8 bg-[#C9A450] hover:bg-[#B8963E] text-white font-semibold w-full sm:w-auto">
+            <Button className="rounded-full px-8 bg-[#B8892F] hover:bg-[#9A7426] text-white font-semibold w-full sm:w-auto">
               Go to Dashboard
             </Button>
           </a>
           <Link href="/help">
-            <Button variant="outline" className="rounded-full px-8 border-[#C9A450]/40 text-[#C9A450] hover:bg-[#C9A450]/10 w-full sm:w-auto">
+            <Button variant="outline" className="rounded-full px-8 border-[#B8892F]/40 text-[#B8892F] hover:bg-[#B8892F]/10 w-full sm:w-auto">
               Read Help Docs
             </Button>
           </Link>
@@ -108,7 +108,7 @@ export default function CheckoutSuccess() {
 
         <p className="text-xs text-muted-foreground mt-8">
           Questions? Email us at{" "}
-          <a href="mailto:atelier@irofficial.com" className="text-[#C9A450] hover:underline">
+          <a href="mailto:atelier@irofficial.com" className="text-[#B8892F] hover:underline">
             atelier@irofficial.com
           </a>
         </p>

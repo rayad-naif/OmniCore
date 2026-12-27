@@ -12,12 +12,12 @@ const DPA_EMAIL = "atelier@irofficial.com";
 
 export default function Privacy() {
   return (
-    <div className="bg-[#F5EDE0] min-h-screen">
+    <div className="bg-[#F8F7F4] min-h-screen">
       <div className="container mx-auto px-4 md:px-8 py-16 max-w-4xl">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
           <div className="flex items-center gap-3 mb-3">
-            <ShieldCheck className="text-[#C9A450]" size={22} />
-            <span className="text-xs uppercase tracking-widest text-[#C9A450] font-semibold">Legal</span>
+            <ShieldCheck className="text-[#B8892F]" size={22} />
+            <span className="text-xs uppercase tracking-widest text-[#B8892F] font-semibold">Legal</span>
           </div>
           <h1 className="font-serif text-4xl md:text-5xl font-bold text-foreground mb-3">Privacy Policy</h1>
           <p className="text-sm text-muted-foreground mb-12">Last updated: {LAST_UPDATED}</p>
@@ -81,14 +81,14 @@ export default function Privacy() {
 
             <section>
               <h2 className="font-serif text-2xl font-bold text-foreground mb-4">4. How We Use Your Information</h2>
-              <table className="w-full text-sm border border-[#C9A450]/20 rounded-lg overflow-hidden mt-3">
-                <thead className="bg-[#C9A450]/10">
+              <table className="w-full text-sm border border-[#B8892F]/20 rounded-lg overflow-hidden mt-3">
+                <thead className="bg-[#B8892F]/10">
                   <tr>
                     <th className="text-left px-4 py-3 font-semibold text-foreground">Purpose</th>
                     <th className="text-left px-4 py-3 font-semibold text-foreground">Lawful Basis</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#C9A450]/10">
+                <tbody className="divide-y divide-[#B8892F]/10">
                   {[
                     ["Providing and maintaining the Service", "Performance of contract"],
                     ["Processing payments and managing subscriptions", "Performance of contract"],
@@ -120,7 +120,7 @@ export default function Privacy() {
               </ul>
               <p className="mt-3">
                 All third-party sub-processors are listed in our Sub-processor Register, available upon request at{" "}
-                <a href={`mailto:${DPA_EMAIL}`} className="text-[#C9A450] hover:underline">{DPA_EMAIL}</a>.
+                <a href={`mailto:${DPA_EMAIL}`} className="text-[#B8892F] hover:underline">{DPA_EMAIL}</a>.
               </p>
             </section>
 
@@ -166,7 +166,7 @@ export default function Privacy() {
               </ul>
               <p className="mt-3">
                 To exercise any of these rights, email us at{" "}
-                <a href={`mailto:${CONTACT_EMAIL}`} className="text-[#C9A450] hover:underline">{CONTACT_EMAIL}</a>.
+                <a href={`mailto:${CONTACT_EMAIL}`} className="text-[#B8892F] hover:underline">{CONTACT_EMAIL}</a>.
                 We will respond within 30 days (or within the timeframe required by applicable law).
               </p>
             </section>
@@ -174,15 +174,15 @@ export default function Privacy() {
             <section>
               <h2 className="font-serif text-2xl font-bold text-foreground mb-4">9. Cookies &amp; Tracking</h2>
               <p>We use the following cookies:</p>
-              <table className="w-full text-sm border border-[#C9A450]/20 rounded-lg overflow-hidden mt-3">
-                <thead className="bg-[#C9A450]/10">
+              <table className="w-full text-sm border border-[#B8892F]/20 rounded-lg overflow-hidden mt-3">
+                <thead className="bg-[#B8892F]/10">
                   <tr>
                     <th className="text-left px-4 py-3 font-semibold text-foreground">Cookie</th>
                     <th className="text-left px-4 py-3 font-semibold text-foreground">Purpose</th>
                     <th className="text-left px-4 py-3 font-semibold text-foreground">Duration</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#C9A450]/10">
+                <tbody className="divide-y divide-[#B8892F]/10">
                   <tr>
                     <td className="px-4 py-3 font-mono text-xs">omnicore_rt</td>
                     <td className="px-4 py-3">Authentication refresh token (httpOnly)</td>
@@ -234,21 +234,21 @@ export default function Privacy() {
               <p>
                 For privacy-related enquiries, data subject requests, or to contact our Data Protection team:
               </p>
-              <div className="mt-3 p-4 bg-white/50 rounded-xl border border-[#C9A450]/20 space-y-1 text-sm">
+              <div className="mt-3 p-4 bg-white/50 rounded-xl border border-[#B8892F]/20 space-y-1 text-sm">
                 <p><strong>{OWNER}</strong></p>
                 <p>{COMPANY} — Privacy &amp; Data Protection</p>
                 <p>Multan, Punjab, Pakistan</p>
-                <p>Email: <a href={`mailto:${CONTACT_EMAIL}`} className="text-[#C9A450] hover:underline">{CONTACT_EMAIL}</a></p>
-                <p>Phone: <a href={`tel:${CONTACT_PHONE}`} className="text-[#C9A450] hover:underline">{CONTACT_PHONE}</a></p>
+                <p>Email: <a href={`mailto:${CONTACT_EMAIL}`} className="text-[#B8892F] hover:underline">{CONTACT_EMAIL}</a></p>
+                <p>Phone: <a href={`tel:${CONTACT_PHONE}`} className="text-[#B8892F] hover:underline">{CONTACT_PHONE}</a></p>
               </div>
             </section>
 
           </div>
 
-          <div className="mt-16 pt-8 border-t border-[#C9A450]/20 flex flex-col sm:flex-row gap-4 text-sm text-muted-foreground">
-            <Link href="/terms" className="hover:text-[#C9A450] transition-colors">Terms of Service</Link>
-            <Link href="/refunds" className="hover:text-[#C9A450] transition-colors">Refund Policy</Link>
-            <Link href="/contact" className="hover:text-[#C9A450] transition-colors">Contact Us</Link>
+          <div className="mt-16 pt-8 border-t border-[#B8892F]/20 flex flex-col sm:flex-row gap-4 text-sm text-muted-foreground">
+            <Link href="/terms" className="hover:text-[#B8892F] transition-colors">Terms of Service</Link>
+            <Link href="/refunds" className="hover:text-[#B8892F] transition-colors">Refund Policy</Link>
+            <Link href="/contact" className="hover:text-[#B8892F] transition-colors">Contact Us</Link>
           </div>
         </motion.div>
       </div>

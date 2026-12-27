@@ -11,10 +11,10 @@ export default function HelpGoogleWorkspaceForwarding() {
             Back to Help Center
           </Link>
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-[#C9A450]/10 flex items-center justify-center">
-              <Mail className="w-5 h-5 text-[#C9A450]" />
+            <div className="w-10 h-10 rounded-xl bg-[#B8892F]/10 flex items-center justify-center">
+              <Mail className="w-5 h-5 text-[#B8892F]" />
             </div>
-            <span className="text-sm font-medium text-[#C9A450]">Email Setup</span>
+            <span className="text-sm font-medium text-[#B8892F]">Email Setup</span>
           </div>
           <h1 className="text-3xl md:text-4xl font-bold tracking-tight mb-4 font-serif">
             Google Workspace Email Forwarding
@@ -82,7 +82,7 @@ export default function HelpGoogleWorkspaceForwarding() {
                 "OmniCore creates a conversation and notifies your agents",
               ].map((text, i) => (
                 <div key={i} className="flex items-start gap-3 p-3 rounded-lg border border-border/50 bg-card">
-                  <CheckCircle className="w-5 h-5 text-[#C9A450] mt-0.5 shrink-0" />
+                  <CheckCircle className="w-5 h-5 text-[#B8892F] mt-0.5 shrink-0" />
                   <span className="text-sm">{text}</span>
                 </div>
               ))}
@@ -108,7 +108,7 @@ export default function HelpGoogleWorkspaceForwarding() {
           </div>
 
           <div className="mt-12 pt-8 border-t flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-            <Link href="/help/microsoft-365-email-setup" className="inline-flex items-center gap-1.5 text-sm font-medium text-[#C9A450] hover:underline">
+            <Link href="/help/microsoft-365-email-setup" className="inline-flex items-center gap-1.5 text-sm font-medium text-[#B8892F] hover:underline">
               Next: Microsoft 365 Email Setup <ChevronRight className="w-4 h-4" />
             </Link>
             <Link href="/help" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">

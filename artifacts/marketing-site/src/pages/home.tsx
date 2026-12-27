@@ -1,346 +1,768 @@
-import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { ArrowRight, Bot, MessageSquare, Zap, Users, Inbox, ShieldCheck } from "lucide-react";
-// Only the true above-the-fold hero visual is statically imported (Vite emits a
-// <link rel="preload" as="image"> for it). All below-the-fold decorative art is
-// served from public/media as optimized WebP and lazy-loaded, so it stays out of
-// the initial render/preload path and doesn't compete with the hero + critical JS/CSS.
-import heroImg from "@/assets/hero.webp";
+import { Link } from 'wouter';
+import {
+  ArrowRight,
+  BadgeCheck,
+  Bot,
+  CalendarCheck,
+  Check,
+  ClipboardList,
+  GraduationCap,
+  HeartPulse,
+  KeyRound,
+  Lock,
+  Mail,
+  MessageCircle,
+  PanelsTopLeft,
+  ScrollText,
+  Shield,
+  ShoppingBag,
+  Smartphone,
+  Sparkles,
+  Store,
+  Trophy,
+  Users,
+  Workflow,
+  Zap,
+} from 'lucide-react';
+import { CHANNELS, PRODUCT_GROUPS } from '@/lib/products';
 
-const media = (file: string) => `${import.meta.env.BASE_URL}media/${file}`;
+// ─── Decorative product mock-ups (aria-hidden) ─────────────────────────────────
+function InboxMock() {
+  const rows = [
+    {
+      name: 'Ayesha Khan',
+      text: 'Is the red dress in stock in size M?',
+      ch: 'WhatsApp',
+      dot: 'bg-emerald-500',
+      active: true,
+    },
+    {
+      name: 'Bilal Traders',
+      text: 'Can you send the invoice again?',
+      ch: 'Email',
+      dot: 'bg-sky-500',
+    },
+    {
+      name: '@sana.styles',
+      text: 'Price of the blue bag?',
+      ch: 'Instagram',
+      dot: 'bg-pink-500',
+    },
+    {
+      name: '+92 300 1234567',
+      text: 'Booking for Saturday please',
+      ch: 'SMS',
+      dot: 'bg-slate-400',
+    },
+  ];
+  return (
+    <div
+      aria-hidden="true"
+      className="overflow-hidden rounded-2xl border border-white/10 bg-[#0f1629] shadow-2xl shadow-black/50"
+    >
+      <div className="flex items-center gap-1.5 border-b border-white/10 px-4 py-3">
+        <span className="h-2.5 w-2.5 rounded-full bg-red-400/80" />
+        <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
+        <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+        <span className="ml-3 rounded-md bg-white/5 px-3 py-1 text-[11px] text-slate-400">
+          app.omnicore · Inbox
+        </span>
+      </div>
+      <div className="grid grid-cols-[150px_1fr] sm:grid-cols-[210px_1fr]">
+        <div className="border-r border-white/10 p-2">
+          {rows.map((r) => (
+            <div
+              key={r.name}
+              className={`mb-1 rounded-lg p-2.5 ${r.active ? 'bg-white/10' : ''}`}
+            >
+              <div className="flex items-center gap-1.5">
+                <span className={`h-1.5 w-1.5 rounded-full ${r.dot}`} />
+                <p className="truncate text-[12px] font-semibold text-white">
+                  {r.name}
+                </p>
+              </div>
+              <p className="truncate text-[11px] text-slate-400">{r.text}</p>
+              <p className="mt-0.5 text-[10px] text-slate-500">{r.ch}</p>
+            </div>
+          ))}
+        </div>
+        <div className="flex min-h-[290px] flex-col p-4">
+          <p className="mb-3 text-[12px] font-semibold text-white">
+            Ayesha Khan{' '}
+            <span className="font-normal text-slate-500">
+              · WhatsApp · reply freely for 23h
+            </span>
+          </p>
+          <div className="mb-2 max-w-[80%] rounded-2xl rounded-tl-sm bg-white/10 px-3 py-2 text-[12px] text-slate-200">
+            Is the red dress in stock in size M?
+          </div>
+          <div className="mb-2 ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-[#B8892F] px-3 py-2 text-[12px] text-white">
+            <span className="mb-1 flex items-center gap-1 text-[10px] font-semibold opacity-80">
+              <Bot className="h-3 w-3" /> AI suggested
+            </span>
+            Yes! Size M is in stock. Shall I reserve one for you?
+          </div>
+          <p className="ml-auto text-[10px] text-slate-500">✓✓ Read</p>
+          <div className="mt-auto flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-[11px] text-slate-500">
+            Write a reply…{' '}
+            <span className="ml-auto rounded-md bg-white/10 px-2 py-0.5 text-slate-300">
+              Send
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FloatCard({
+  icon: Icon,
+  title,
+  text,
+  className,
+}: {
+  icon: typeof Zap;
+  title: string;
+  text: string;
+  className: string;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`absolute hidden items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-3 shadow-xl xl:flex ${className}`}
+    >
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-50 text-[#9A7426]">
+        <Icon className="h-4 w-4" />
+      </span>
+      <span>
+        <span className="block text-[12px] font-semibold text-slate-900">
+          {title}
+        </span>
+        <span className="block text-[11px] text-slate-500">{text}</span>
+      </span>
+    </div>
+  );
+}
+
+function PipelineMock() {
+  const cols = [
+    {
+      name: 'New lead',
+      cards: [
+        ['Zara Salon', 'PKR 60,000'],
+        ['Nadia Events', 'PKR 300,000'],
+      ],
+    },
+    { name: 'Proposal sent', cards: [['Sana Boutique', 'PKR 95,000']] },
+    { name: 'Negotiation', cards: [['Hassan Foods', 'PKR 420,000']] },
+  ];
+  return (
+    <div
+      aria-hidden="true"
+      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xl"
+    >
+      <div className="mb-3 flex gap-4 text-[11px] text-slate-500">
+        <span>
+          Open pipeline <b className="text-slate-900">PKR 875,000</b>
+        </span>
+        <span>
+          Win rate <b className="text-slate-900">64%</b>
+        </span>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {cols.map((c) => (
+          <div key={c.name} className="rounded-xl bg-slate-50 p-2">
+            <p className="mb-2 text-[11px] font-semibold text-slate-700">
+              {c.name}
+            </p>
+            {c.cards.map(([n, v]) => (
+              <div
+                key={n}
+                className="mb-2 rounded-lg border border-slate-200 bg-white p-2"
+              >
+                <p className="text-[11px] font-medium text-slate-900">{n}</p>
+                <p className="text-[11px] font-semibold text-slate-600">{v}</p>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
+        <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold text-[#7a5b1c]">
+          <Workflow className="h-3.5 w-3.5" /> Workflow: “Deal won → thank you”
+        </p>
+        <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-700">
+          {[
+            'Deal won',
+            'Tag “customer”',
+            'Send email',
+            'Wait 7 days',
+            'Check-in SMS',
+          ].map((s, i) => (
+            <span key={s} className="flex items-center gap-1.5">
+              <span
+                className={`rounded-md px-2 py-1 ${i === 0 ? 'bg-[#0b1020] text-white' : 'bg-white ring-1 ring-slate-200'}`}
+              >
+                {s}
+              </span>
+              {i < 4 && <ArrowRight className="h-3 w-3 text-slate-400" />}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FunnelMock() {
+  return (
+    <div aria-hidden="true" className="grid gap-3 sm:grid-cols-[1.2fr_1fr]">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+        <div className="border-b border-slate-100 px-4 py-2 text-[10px] text-slate-400">
+          /s/noor-skin-clinic
+        </div>
+        <div className="p-5 text-center">
+          <p className="text-[15px] font-extrabold text-slate-900">
+            Glowing skin, expert care
+          </p>
+          <p className="mx-auto mt-1 max-w-[220px] text-[11px] text-slate-500">
+            Book a free consultation with our dermatologists.
+          </p>
+          <div className="mx-auto mt-3 max-w-[220px] space-y-1.5 text-left">
+            <div className="rounded-md border border-slate-200 px-2 py-1.5 text-[10px] text-slate-400">
+              Your name
+            </div>
+            <div className="rounded-md border border-slate-200 px-2 py-1.5 text-[10px] text-slate-400">
+              Email
+            </div>
+            <div className="rounded-md bg-teal-700 py-1.5 text-center text-[11px] font-semibold text-white">
+              Get my consultation
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="space-y-3">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xl">
+          <p className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-900">
+            <Mail className="h-3.5 w-3.5 text-[#9A7426]" /> Campaign sent
+          </p>
+          <p className="mt-1 text-[11px] text-slate-500">
+            “Winter offer” · email + SMS
+          </p>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
+            <div className="h-full w-4/5 rounded-full bg-[#B8892F]" />
+          </div>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xl">
+          <p className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-900">
+            <Users className="h-3.5 w-3.5 text-[#9A7426]" /> New contact
+          </p>
+          <p className="mt-1 text-[11px] text-slate-500">
+            From “Free consultation” form · tagged <b>lead</b>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function OpsMock() {
+  return (
+    <div aria-hidden="true" className="grid gap-3 sm:grid-cols-2">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xl">
+        <p className="mb-2 text-[11px] font-semibold text-slate-900">
+          Point of sale
+        </p>
+        {[
+          ['Panadol 500mg × 2', 'PKR 120'],
+          ['Rice 5 kg', 'PKR 1,850'],
+          ['Shampoo 400ml', 'PKR 690'],
+        ].map(([a, b]) => (
+          <div
+            key={a}
+            className="flex justify-between border-b border-slate-100 py-1.5 text-[11px]"
+          >
+            <span className="text-slate-700">{a}</span>
+            <span className="font-medium text-slate-900">{b}</span>
+          </div>
+        ))}
+        <div className="mt-2 flex justify-between text-[12px] font-bold text-slate-900">
+          <span>Total</span>
+          <span>PKR 2,660</span>
+        </div>
+        <div className="mt-2 rounded-md bg-[#0b1020] py-1.5 text-center text-[11px] font-semibold text-white">
+          Pay · Cash / Card / Wallet
+        </div>
+      </div>
+      <div className="space-y-3">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xl">
+          <p className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-900">
+            <CalendarCheck className="h-3.5 w-3.5 text-[#9A7426]" /> Booking
+            confirmed
+          </p>
+          <p className="mt-1 text-[11px] text-slate-500">
+            Sat 10:30 · Facial consultation · reminder sent
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xl">
+          <p className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-900">
+            <BadgeCheck className="h-3.5 w-3.5 text-emerald-600" /> Invoice paid
+          </p>
+          <p className="mt-1 text-[11px] text-slate-500">
+            INV-1042 · PKR 45,000 · receipt emailed
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Page ──────────────────────────────────────────────────────────────────────
+function Showcase({
+  eyebrow,
+  title,
+  text,
+  points,
+  cta,
+  children,
+  flip = false,
+}: {
+  eyebrow: string;
+  title: string;
+  text: string;
+  points: string[];
+  cta: { href: string; label: string };
+  children: React.ReactNode;
+  flip?: boolean;
+}) {
+  return (
+    <div
+      className={`grid items-center gap-12 lg:grid-cols-2 ${flip ? 'lg:[&>*:first-child]:order-2' : ''}`}
+    >
+      <div>
+        <p className="text-sm font-semibold text-[#9A7426]">{eyebrow}</p>
+        <h3 className="mt-2 text-3xl font-extrabold text-slate-900 md:text-4xl">
+          {title}
+        </h3>
+        <p className="mt-4 text-lg leading-relaxed text-slate-600">{text}</p>
+        <ul className="mt-6 space-y-3">
+          {points.map((p) => (
+            <li key={p} className="flex gap-3 text-slate-700">
+              <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#B8892F]" />
+              {p}
+            </li>
+          ))}
+        </ul>
+        <Link
+          href={cta.href}
+          className="mt-8 inline-flex items-center gap-1.5 font-semibold text-[#9A7426] hover:underline"
+        >
+          {cta.label} <ArrowRight className="h-4 w-4" />
+        </Link>
+      </div>
+      <div>{children}</div>
+    </div>
+  );
+}
+
+const INDUSTRIES = [
+  {
+    icon: ShoppingBag,
+    name: 'Retail, supermarkets & malls',
+    text: 'POS with barcodes and weights, stock per branch, WhatsApp orders and loyalty campaigns.',
+  },
+  {
+    icon: HeartPulse,
+    name: 'Clinics, pharmacies & salons',
+    text: 'Online booking with reminders, batches and expiry dates, and follow-ups after every visit.',
+  },
+  {
+    icon: Store,
+    name: 'E-commerce brands',
+    text: 'Instagram and WhatsApp sales in one inbox, Lead Ads into your CRM, online stores and pay links.',
+  },
+  {
+    icon: Sparkles,
+    name: 'Agencies & consultants',
+    text: 'Pipelines per client, funnels and landing pages, automated follow-ups and invoices.',
+  },
+  {
+    icon: GraduationCap,
+    name: 'Coaches & educators',
+    text: 'Paid communities and courses, event funnels, booking pages and email sequences.',
+  },
+  {
+    icon: ClipboardList,
+    name: 'Service businesses',
+    text: 'An AI call center that books jobs, quotes and invoices, and a team chat for the crew.',
+  },
+];
+
+const TRUST = [
+  {
+    icon: Lock,
+    title: 'Secrets encrypted',
+    text: 'API keys, tokens and passwords for your connected services are encrypted at rest and never shown again.',
+  },
+  {
+    icon: KeyRound,
+    title: 'Permissions per person',
+    text: 'Choose what each team member can see and change, area by area: inbox, CRM, marketing, settings and more.',
+  },
+  {
+    icon: Shield,
+    title: 'Workspaces kept apart',
+    text: 'Every request is checked against your workspace, so customers, deals and messages never cross between businesses.',
+  },
+  {
+    icon: ScrollText,
+    title: 'Audit log',
+    text: 'See who changed what, and when, across your workspace.',
+  },
+];
+
+const FAQ = [
+  {
+    q: 'Do I need all of it?',
+    a: 'No. Everything is included in your workspace, and you switch on only what you use. Many teams start with the inbox and add the CRM, workflows and site builder later.',
+  },
+  {
+    q: 'Which channels can customers reach us on?',
+    a: 'Website live chat, email, SMS, WhatsApp, Facebook Messenger and Instagram, all in one shared inbox. The AI call center can answer phone calls too.',
+  },
+  {
+    q: 'Does it work with local SMS providers and currencies?',
+    a: 'Yes. Besides Twilio, Vonage, Plivo, Telnyx and MessageBird, you can connect any local SMS gateway by its web address, and pipelines, POS and invoices work in PKR and many other currencies.',
+  },
+  {
+    q: 'Can I move from GoHighLevel or another tool?',
+    a: 'OmniCore covers the same ground as most all-in-one marketing platforms: inbox, CRM, pipelines, workflows, funnels, campaigns, calendars and payments. You can import contacts by CSV and connect GoHighLevel while you switch.',
+  },
+  {
+    q: 'Is there a free trial?',
+    a: 'Yes, every plan starts with a 14-day free trial, and you can cancel any time. See the pricing page for details.',
+  },
+];
 
 export default function Home() {
   return (
-    <div className="flex flex-col w-full overflow-hidden">
-      {/* Hero Section */}
-      <section className="relative pt-24 pb-32 md:pt-32 md:pb-40 overflow-hidden bg-[#F5EDE0] text-foreground">
-        {/* Abstract Background Elements */}
-        <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0 flex items-center justify-center pointer-events-none">
-          <div className="absolute w-96 h-96 bg-[#C9A450]/15 blur-[150px] rounded-full mix-blend-multiply" />
-        </div>
-        
-        <div className="container mx-auto px-4 md:px-8 relative z-10">
-          <div className="max-w-4xl mx-auto text-center flex flex-col items-center">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#C9A450]/30 text-[#C9A450] text-xs uppercase tracking-widest font-semibold mb-8"
-            >
-              <span>SUPPORT DESK SOFTWARE</span>
-            </motion.div>
-            
-            <motion.h1
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.1 }}
-              className="font-serif text-5xl md:text-7xl font-bold tracking-tight text-balance leading-tight mb-6"
-            >
-              Support software your team <span className="text-[#C9A450]">actually wants to use</span>.
-            </motion.h1>
-            
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              className="text-lg md:text-xl text-muted-foreground max-w-2xl mb-10 text-balance"
-            >
-              Atelier OmniCore is a premium multi-tenant SaaS platform that unifies all your conversations with an AI-powered helpdesk. Precision engineered for modern businesses.
-            </motion.p>
-            
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
-              className="flex flex-col sm:flex-row gap-4"
-            >
-              <a href="/dashboard/">
-                <Button size="lg" className="h-12 px-8 text-base font-medium rounded-full w-full sm:w-auto bg-[#C9A450] hover:bg-[#B8963E] text-white shadow-lg shadow-[#C9A450]/20">
-                  Start for free <ArrowRight className="ml-2 w-4 h-4" />
-                </Button>
-              </a>
-              <Button asChild size="lg" variant="outline" className="h-12 px-8 text-base font-medium rounded-full bg-transparent border-[#C9A450]/50 text-foreground hover:bg-[#C9A450]/10 w-full sm:w-auto">
-                <a href="/contact">Book a Demo</a>
-              </Button>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* Hero Image / App Preview Reveal */}
-      <section className="relative -mt-16 md:-mt-24 z-20 container mx-auto px-4 md:px-8 pb-20">
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.8, delay: 0.4 }}
-          className="rounded-xl overflow-hidden border border-border/50 shadow-2xl bg-background"
-        >
-          <img 
-            src={heroImg} 
-            alt="OmniCore Dashboard Interface" 
-            fetchPriority="high"
-            decoding="async"
-            className="w-full h-auto object-cover border-b"
-          />
-        </motion.div>
-      </section>
-
-      {/* Value Props / Logos Grid */}
-      <section className="py-16 md:py-24 bg-[#F5EDE0]">
-        <div className="container mx-auto px-4 md:px-8">
-          <div className="text-center mb-16">
-            <h2 className="font-serif text-3xl md:text-4xl font-bold tracking-tight mb-4">Precision-engineered for scale</h2>
-            <p className="text-muted-foreground text-lg max-w-2xl mx-auto">Everything you need to deliver exceptional support experiences, without the bloated legacy interfaces.</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <motion.div 
-              whileHover={{ y: -5 }}
-              className="p-8 rounded-2xl bg-card border border-border/50 shadow-sm transition-all duration-300 hover:shadow-md"
-            >
-              <div className="w-12 h-12 rounded-lg bg-[#C9A450]/15 flex items-center justify-center mb-6 text-[#C9A450]">
-                <Bot className="w-6 h-6" />
-              </div>
-              <h3 className="font-serif text-xl font-semibold mb-3">AI Answers & Smart Handoff</h3>
-              <p className="text-muted-foreground leading-relaxed">
-                Gemini-powered replies grounded in your knowledge base resolve common questions, then hand off to the right agent with automatic round-robin assignment.
-              </p>
-            </motion.div>
-
-            <motion.div 
-              whileHover={{ y: -5 }}
-              className="p-8 rounded-2xl bg-card border border-border/50 shadow-sm transition-all duration-300 hover:shadow-md"
-            >
-              <div className="w-12 h-12 rounded-lg bg-[#C9A450]/15 flex items-center justify-center mb-6 text-[#C9A450]">
-                <Inbox className="w-6 h-6" />
-              </div>
-              <h3 className="font-serif text-xl font-semibold mb-3">Omnichannel Inbox</h3>
-              <p className="text-muted-foreground leading-relaxed">
-                Live chat and email unified in one real-time inbox, with ticketing, attachments, canned responses and CSAT built in.
-              </p>
-            </motion.div>
-
-            <motion.div 
-              whileHover={{ y: -5 }}
-              className="p-8 rounded-2xl bg-card border border-border/50 shadow-sm transition-all duration-300 hover:shadow-md"
-            >
-              <div className="w-12 h-12 rounded-lg bg-[#C9A450]/15 flex items-center justify-center mb-6 text-[#C9A450]">
-                <Users className="w-6 h-6" />
-              </div>
-              <h3 className="font-serif text-xl font-semibold mb-3">Multi-Tenant Core</h3>
-              <p className="text-muted-foreground leading-relaxed">
-                Built from the ground up for agencies and enterprises managing multiple brands from a single login.
-              </p>
-            </motion.div>
-          </div>
-
-          <div className="text-center mt-12">
-            <a
+    <div>
+      {/* Hero */}
+      <section className="relative overflow-hidden bg-[#0b1020] text-white">
+        <div className="oc-grid-bg absolute inset-0" />
+        <div className="oc-glow absolute inset-0" />
+        <div className="container relative mx-auto px-4 pb-20 pt-16 md:px-8 md:pb-28 md:pt-24">
+          <div className="mx-auto max-w-3xl text-center">
+            <Link
               href="/features"
-              className="inline-flex items-center gap-2 font-semibold text-[#8B6914] hover:text-[#C9A450] transition-colors"
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-slate-300 hover:bg-white/10"
             >
-              Explore all features <ArrowRight className="w-4 h-4" />
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* Feature 1: Omnichannel */}
-      <section className="py-24 bg-[#EDE0C8]/40 overflow-hidden">
-        <div className="container mx-auto px-4 md:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-            <motion.div
-              initial={{ opacity: 0, x: -30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-            >
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C9A450]/15 text-[#C9A450] text-sm font-medium mb-6">
-                <MessageSquare className="w-4 h-4" />
-                <span>Unified Communications</span>
-              </div>
-              <h2 className="font-serif text-4xl md:text-5xl font-bold tracking-tight mb-6 leading-tight">
-                One view.<br />Every conversation.
-              </h2>
-              <p className="text-lg text-muted-foreground mb-8 text-balance">
-                Stop switching tabs. OmniCore brings your live chat widgets and support emails into a single, high-performance workspace. Designed for speed, built for clarity.
-              </p>
-              
-              <ul className="space-y-4 mb-8">
-                {['Real-time chat widget synchronization', 'Automated email threading and parsing', 'Collision detection to prevent duplicate replies'].map((item, i) => (
-                  <li key={i} className="flex items-center gap-3">
-                    <div className="flex-shrink-0 w-6 h-6 rounded-full bg-[#C9A450]/20 flex items-center justify-center text-[#C9A450]">
-                      <ShieldCheck className="w-3 h-3" />
-                    </div>
-                    <span className="text-foreground">{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
-            
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-              className="relative"
-            >
-              <div className="aspect-[4/3] rounded-2xl overflow-hidden border shadow-xl">
-                <img src={media("feature-1.webp")} alt="Omnichannel routing" loading="lazy" decoding="async" className="w-full h-full object-cover" />
-              </div>
-              
-              {/* Floating decorative elements */}
-              <div className="absolute -bottom-6 -left-6 w-32 h-32 bg-background border shadow-lg rounded-xl p-4 flex flex-col justify-between hidden md:flex">
-                <div className="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 mb-2">
-                  <Zap className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="text-xs text-muted-foreground font-medium">Response Time</div>
-                  <div className="text-xl font-bold">1m 24s</div>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* Brand Image Showcase */}
-      <section className="py-24 bg-[#F5EDE0]">
-        <div className="container mx-auto px-4 md:px-8">
-          <div className="text-center mb-12">
-            <h2 className="font-serif text-3xl font-bold text-[#C9A450]">Core Benefits — Unlock Operational Excellence</h2>
-          </div>
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-            className="rounded-3xl overflow-hidden shadow-2xl border border-border/50 max-w-5xl mx-auto"
-          >
-            <img src={media("core-benefits.webp")} alt="Core Benefits" loading="lazy" decoding="async" className="w-full h-auto" />
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Feature 2: AI */}
-      <section className="py-24 bg-[#F5EDE0]">
-        <div className="container mx-auto px-4 md:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-              className="order-2 lg:order-1 relative"
-            >
-              <div className="aspect-[4/3] rounded-2xl overflow-hidden border shadow-xl">
-                <img src={media("feature-2.webp")} alt="AI Bot Data Analysis" loading="lazy" decoding="async" className="w-full h-full object-cover" />
-              </div>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, x: 30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-              className="order-1 lg:order-2"
-            >
-               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C9A450]/15 text-[#C9A450] text-sm font-medium mb-6">
-                <Bot className="w-4 h-4" />
-                <span>AI-Native Architecture</span>
-              </div>
-              <h2 className="font-serif text-4xl md:text-5xl font-bold tracking-tight mb-6 leading-tight">
-                Your sharpest agent<br />never sleeps.
-              </h2>
-              <p className="text-lg text-muted-foreground mb-8 text-balance">
-                The OmniCore bot doesn't just block deflect tickets — it resolves them. Trained on your knowledge base, it provides accurate, context-aware answers in seconds, handing off to humans only when necessary.
-              </p>
-              
-              <ul className="space-y-4">
-                {['Automatic intent classification', 'Drafts suggested replies for human agents', 'Learns continuously from past resolutions'].map((item, i) => (
-                  <li key={i} className="flex items-center gap-3">
-                    <div className="flex-shrink-0 w-6 h-6 rounded-full bg-[#C9A450]/20 flex items-center justify-center text-[#C9A450]">
-                      <ShieldCheck className="w-3 h-3" />
-                    </div>
-                    <span className="text-foreground">{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* Dark Core Features Card Showcase */}
-      <section className="py-24 bg-[#EDE0C8]/30">
-        <div className="container mx-auto px-4 md:px-8">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-            className="rounded-3xl overflow-hidden shadow-2xl p-4 md:p-8 bg-card border border-border/50 max-w-4xl mx-auto"
-          >
-            <img src={media("core-features.webp")} alt="Core Features" loading="lazy" decoding="async" className="w-full h-auto rounded-xl" />
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Abstract Divider / Quote */}
-      <section className="relative py-32 overflow-hidden bg-gradient-to-br from-[#8B6914] to-[#C9A450] text-white">
-        <div className="absolute inset-0 opacity-15 mix-blend-overlay">
-          <img src={media("abstract-1.webp")} alt="Abstract Background" loading="lazy" decoding="async" className="w-full h-full object-cover" />
-        </div>
-        <div className="absolute inset-0 bg-gradient-to-t from-[#8B6914] to-transparent opacity-40" />
-        
-        <div className="container mx-auto px-4 relative z-10 text-center max-w-4xl">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-          >
-            <h2 className="text-3xl md:text-5xl font-serif italic mb-8 leading-tight">
-              "We replaced three different tools with OmniCore. Our team is faster, and our customers are happier. It's the most elegant piece of B2B software we own."
-            </h2>
-            <div className="flex flex-col items-center">
-              <div className="w-12 h-12 rounded-full overflow-hidden mb-4 border-2 border-white/20">
-                <img src={media("abstract-2.webp")} alt="Avatar" loading="lazy" decoding="async" className="w-full h-full object-cover" />
-              </div>
-              <div className="font-medium text-lg">Sarah Jenkins</div>
-              <div className="text-white/80 text-sm">VP of Customer Success, TechFlow</div>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Final CTA */}
-      <section className="py-24 md:py-32 bg-[#F5EDE0]">
-        <div className="container mx-auto px-4 md:px-8">
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="max-w-4xl mx-auto bg-[#C9A450] text-white rounded-3xl p-10 md:p-16 text-center relative overflow-hidden shadow-2xl"
-          >
-            <div className="absolute top-0 right-0 w-64 h-64 bg-white/20 rounded-full blur-[80px]" />
-            <div className="absolute bottom-0 left-0 w-64 h-64 bg-black/10 rounded-full blur-[80px]" />
-            
-            <h2 className="font-serif text-4xl md:text-5xl font-bold tracking-tight mb-6 relative z-10">Ready to elevate your support?</h2>
-            <p className="text-lg md:text-xl text-white/90 mb-10 max-w-2xl mx-auto relative z-10 text-balance">
-              Join thousands of modern teams delivering exceptional customer experiences with Atelier OmniCore.
+              <span className="rounded-full bg-[#B8892F] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                New
+              </span>
+              CRM, workflows and a site builder are here{' '}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+            <h1 className="mt-6 text-4xl font-extrabold leading-[1.05] md:text-6xl lg:text-7xl">
+              Your whole business,{' '}
+              <span className="oc-gold-text">in one place.</span>
+            </h1>
+            <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-slate-300 md:text-xl">
+              Conversations on every channel, a CRM that closes deals,
+              automations that follow up for you, and the tools to sell, book
+              and get paid. One login, one bill.
             </p>
-            <div className="flex flex-col sm:flex-row justify-center gap-4 relative z-10">
-              <a href="/dashboard/">
-                <Button size="lg" className="h-14 px-8 text-base font-semibold rounded-full w-full sm:w-auto bg-white text-[#1A1001] hover:bg-white/90">
-                  Start your free trial
-                </Button>
-              </a>
-              <Button asChild size="lg" variant="outline" className="h-14 px-8 text-base font-semibold rounded-full bg-transparent border-white/30 text-white hover:bg-white/10 w-full sm:w-auto">
-                <a href="/contact">Contact Sales</a>
-              </Button>
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Link
+                href="/pricing"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-b from-[#e2bf6c] to-[#b8892f] px-6 py-3.5 font-semibold text-[#0b1020] shadow-lg shadow-amber-900/30 transition hover:brightness-105"
+              >
+                Start your 14-day free trial <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/contact"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-6 py-3.5 font-semibold text-white hover:bg-white/5"
+              >
+                Book a demo
+              </Link>
             </div>
-          </motion.div>
+            <p className="mt-4 text-sm text-slate-400">
+              Cancel any time. Set up in minutes.
+            </p>
+          </div>
+          <div className="relative mx-auto mt-16 max-w-4xl">
+            <InboxMock />
+            <FloatCard
+              icon={Trophy}
+              title="Deal won · PKR 420,000"
+              text="Hassan Foods moved to Won"
+              className="-left-40 top-20"
+            />
+            <FloatCard
+              icon={Workflow}
+              title="Workflow ran"
+              text="Tagged lead · task for tomorrow"
+              className="-right-40 top-8"
+            />
+            <FloatCard
+              icon={CalendarCheck}
+              title="New booking"
+              text="Sat 10:30 · reminder scheduled"
+              className="-right-36 bottom-12"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Channels */}
+      <section className="border-b border-slate-200 bg-white">
+        <div className="container mx-auto flex flex-col items-center gap-4 px-4 py-8 md:flex-row md:px-8">
+          <p className="shrink-0 text-sm font-semibold text-slate-500">
+            Every channel in one inbox
+          </p>
+          <div className="flex flex-wrap justify-center gap-2 md:justify-start">
+            {CHANNELS.map((c) => (
+              <span
+                key={c}
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-700"
+              >
+                {c === 'SMS' ? (
+                  <Smartphone className="h-3.5 w-3.5" />
+                ) : (
+                  <MessageCircle className="h-3.5 w-3.5" />
+                )}
+                {c}
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Product grid */}
+      <section className="py-20 md:py-28">
+        <div className="container mx-auto px-4 md:px-8">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-sm font-semibold text-[#9A7426]">
+              One platform instead of ten subscriptions
+            </p>
+            <h2 className="mt-2 text-3xl font-extrabold text-slate-900 md:text-5xl">
+              Everything your team uses, finally working together
+            </h2>
+            <p className="mt-4 text-lg text-slate-600">
+              A message becomes a contact, a contact becomes a deal, a deal
+              triggers a follow-up, and the invoice is one click away.
+            </p>
+          </div>
+          <div className="mt-16 space-y-14">
+            {PRODUCT_GROUPS.map((g) => (
+              <div key={g.id}>
+                <div className="mb-5 flex flex-col gap-1 md:flex-row md:items-end md:justify-between">
+                  <h3 className="text-xl font-bold text-slate-900">{g.name}</h3>
+                  <p className="text-sm text-slate-500">{g.blurb}</p>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  {g.products.map((p) => (
+                    <Link
+                      key={p.id}
+                      href={`/features#${p.id}`}
+                      className="group rounded-2xl border border-slate-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-lg"
+                    >
+                      <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-50 text-[#9A7426] transition group-hover:bg-[#0b1020] group-hover:text-[#e0bd6a]">
+                        <p.icon className="h-5 w-5" />
+                      </span>
+                      <p className="mt-4 font-semibold text-slate-900">
+                        {p.name}
+                      </p>
+                      <p className="mt-1 text-sm leading-relaxed text-slate-500">
+                        {p.summary}
+                      </p>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Showcases */}
+      <section className="bg-slate-50 py-20 md:py-28">
+        <div className="container mx-auto space-y-24 px-4 md:px-8">
+          <Showcase
+            eyebrow="Inbox + AI"
+            title="Answer every customer, wherever they message you"
+            text="WhatsApp, Instagram, Messenger, SMS, email and website chat land in one shared inbox. The AI handles the routine questions, and your team takes over with the full history."
+            points={[
+              'AI replies trained on your own answers',
+              'Delivered and read receipts on every reply',
+              'Assign, add notes and use canned replies',
+            ]}
+            cta={{ href: '/features#inbox', label: 'Explore the inbox' }}
+          >
+            <div className="rounded-3xl bg-[#0b1020] p-4 md:p-6">
+              <InboxMock />
+            </div>
+          </Showcase>
+          <Showcase
+            flip
+            eyebrow="CRM + workflows"
+            title="Never let a lead go cold again"
+            text="Track every deal on a drag-and-drop board, and let workflows send the follow-ups, create the tasks and move deals forward while you get on with the work."
+            points={[
+              'Pipelines with weighted value and win rate',
+              '14 triggers and 12 kinds of steps, waits and conditions',
+              'Templates to start in one click',
+            ]}
+            cta={{
+              href: '/features#workflows',
+              label: 'See how automation works',
+            }}
+          >
+            <PipelineMock />
+          </Showcase>
+          <Showcase
+            eyebrow="Sites, funnels + campaigns"
+            title="Bring in new customers, then keep them coming back"
+            text="Launch a website or a step-by-step funnel in minutes. Every form entry becomes a tagged contact that can start a workflow, and email and SMS campaigns keep them engaged."
+            points={[
+              'Templates for websites, lead funnels, events and sales',
+              'Fast, secure pages with no scripts to slow them down',
+              'Campaigns with unsubscribe handling built in',
+            ]}
+            cta={{ href: '/features#sites', label: 'Explore sites & funnels' }}
+          >
+            <FunnelMock />
+          </Showcase>
+          <Showcase
+            flip
+            eyebrow="Bookings, sales + payments"
+            title="Run the shop floor and the front desk too"
+            text="Take bookings with automatic reminders, ring up sales at the counter with live stock, and send invoices and pay links that customers can pay in seconds."
+            points={[
+              'POS for shops, supermarkets, pharmacies and malls',
+              "Booking pages in each customer's time zone",
+              'Invoices, quotes and pay links',
+            ]}
+            cta={{ href: '/features#pos', label: 'Explore operations tools' }}
+          >
+            <OpsMock />
+          </Showcase>
+        </div>
+      </section>
+
+      {/* Industries */}
+      <section className="py-20 md:py-28">
+        <div className="container mx-auto px-4 md:px-8">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-sm font-semibold text-[#9A7426]">
+              Built for how you work
+            </p>
+            <h2 className="mt-2 text-3xl font-extrabold text-slate-900 md:text-5xl">
+              Made for businesses like yours
+            </h2>
+          </div>
+          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {INDUSTRIES.map((i) => (
+              <div
+                key={i.name}
+                className="rounded-2xl border border-slate-200 bg-white p-6"
+              >
+                <i.icon className="h-6 w-6 text-[#B8892F]" />
+                <p className="mt-4 text-lg font-semibold text-slate-900">
+                  {i.name}
+                </p>
+                <p className="mt-2 leading-relaxed text-slate-600">{i.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Trust */}
+      <section className="bg-[#0b1020] py-20 text-white md:py-24">
+        <div className="container mx-auto px-4 md:px-8">
+          <div className="grid gap-12 lg:grid-cols-[1fr_2fr]">
+            <div>
+              <p className="text-sm font-semibold text-[#e0bd6a]">Security</p>
+              <h2 className="mt-2 text-3xl font-extrabold md:text-4xl">
+                Your customers trust you. We take that seriously.
+              </h2>
+              <p className="mt-4 text-slate-400">
+                Security is built into every part of OmniCore, from the inbox to
+                the public pages your customers visit.
+              </p>
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2">
+              {TRUST.map((t) => (
+                <div
+                  key={t.title}
+                  className="rounded-2xl border border-white/10 bg-white/[0.03] p-6"
+                >
+                  <t.icon className="h-5 w-5 text-[#e0bd6a]" />
+                  <p className="mt-3 font-semibold">{t.title}</p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
+                    {t.text}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="py-20 md:py-28">
+        <div className="container mx-auto max-w-3xl px-4 md:px-8">
+          <h2 className="text-center text-3xl font-extrabold text-slate-900 md:text-4xl">
+            Questions, answered
+          </h2>
+          <div className="mt-10 divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
+            {FAQ.map((f) => (
+              <details
+                key={f.q}
+                className="group p-5 [&_summary::-webkit-details-marker]:hidden"
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-slate-900">
+                  {f.q}
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-slate-200 text-slate-500 transition group-open:rotate-45">
+                    +
+                  </span>
+                </summary>
+                <p className="mt-3 leading-relaxed text-slate-600">{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="px-4 pb-20 md:px-8 md:pb-28">
+        <div className="container relative mx-auto overflow-hidden rounded-3xl bg-[#0b1020] px-6 py-16 text-center text-white md:px-16">
+          <div className="oc-glow absolute inset-0" />
+          <div className="relative">
+            <PanelsTopLeft className="mx-auto h-8 w-8 text-[#e0bd6a]" />
+            <h2 className="mx-auto mt-4 max-w-2xl text-3xl font-extrabold md:text-5xl">
+              Replace the patchwork. Run it all from OmniCore.
+            </h2>
+            <p className="mx-auto mt-4 max-w-xl text-slate-300">
+              Start free for 14 days. Bring your team, connect your channels and
+              see everything in one place.
+            </p>
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Link
+                href="/pricing"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-b from-[#e2bf6c] to-[#b8892f] px-6 py-3.5 font-semibold text-[#0b1020] hover:brightness-105"
+              >
+                Start free trial <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/contact"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-6 py-3.5 font-semibold hover:bg-white/5"
+              >
+                Talk to us
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
     </div>
