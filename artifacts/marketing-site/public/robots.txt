@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://omnicore.irofficial.com/sitemap.xml
+Sitemap: https://omnicore.ironix.dev/sitemap.xml

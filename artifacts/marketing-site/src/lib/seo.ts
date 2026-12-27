@@ -7,7 +7,7 @@
 //   2. Client runtime (`applyMeta`) — keeps the document head in sync as the SPA
 //      navigates between routes so Google's render pass and the browser tab match.
 
-export const SITE_URL = 'https://omnicore.irofficial.com';
+export const SITE_URL = 'https://omnicore.ironix.dev';
 export const SITE_NAME = 'Atelier OmniCore';
 export const SITE_LOCALE = 'en_US';
 // Shared social-card image. Uses the lightweight 1280x720 JPEG (~55KB) instead of

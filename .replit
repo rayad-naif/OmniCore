@@ -45,4 +45,4 @@ PADDLE_GROWTH_PRICE_ID = "pri_01kx952rvcjj9mv8q7tpn08cec"
 PADDLE_STARTER_PRICE_ID = "pri_01kwf270vz11366ajjdd5mz2mv"
 
 [userenv.production]
-PUBLIC_APP_URL = "https://omnicore.irofficial.com"
+PUBLIC_APP_URL = "https://omnicore.ironix.dev"

@@ -56,8 +56,8 @@ then takes ~1 minute, and webhook deliveries/integration sync pause while asleep
 the free database expires after 30 days. Upgrade the service to _Starter_ to keep it awake.
 
 **Custom domain on Render:** Service → Settings → Custom Domains → add
-`omnicore.irofficial.com` → create the CNAME Render shows in Cloudflare (proxied is
-fine) → set `PUBLIC_APP_URL=https://omnicore.irofficial.com` → redeploy.
+`omnicore.ironix.dev` → create the CNAME Render shows in Cloudflare (proxied is
+fine) → set `PUBLIC_APP_URL=https://omnicore.ironix.dev` → redeploy.
 
 ## 2. Vercel (frontends) + API elsewhere
 
@@ -85,7 +85,7 @@ cookies stay same-origin.
 ## 3. Production: Oracle Cloud + Cloudflare
 
 The OCI runbook is [OCI_Deployment.md](OCI_Deployment.md). This section adds
-Cloudflare and connects `omnicore.irofficial.com` to the server's public IP
+Cloudflare and connects `omnicore.ironix.dev` to the server's public IP
 `80.225.249.112`.
 
 ### 3.1 How traffic flows
@@ -101,15 +101,15 @@ visitor ──HTTPS──► Cloudflare edge (CDN, WAF, DDoS) ──HTTPS──�
 
 ### 3.2 Add the domain to Cloudflare
 
-1. Cloudflare dashboard → **Add a site** → `irofficial.com` → Free plan.
+1. Cloudflare dashboard → **Add a site** → `ironix.dev` → Free plan.
 2. Cloudflare lists two nameservers. At the registrar where you bought
-   `irofficial.com`, replace the nameservers with those two. Wait until Cloudflare
+   `ironix.dev`, replace the nameservers with those two. Wait until Cloudflare
    shows the site as **Active** (minutes to a few hours).
-   _(If `irofficial.com` is already on Cloudflare, skip this step.)_
+   _(If `ironix.dev` is already on Cloudflare, skip this step.)_
 
 ### 3.3 Connect the domain to the public IP
 
-Cloudflare → `irofficial.com` → **DNS → Records → Add record**:
+Cloudflare → `ironix.dev` → **DNS → Records → Add record**:
 
 | Type | Name       | IPv4 address     | Proxy status         | TTL  |
 | ---- | ---------- | ---------------- | -------------------- | ---- |
@@ -118,7 +118,7 @@ Cloudflare → `irofficial.com` → **DNS → Records → Add record**:
 Verify (a proxied record returns Cloudflare IPs, which is expected):
 
 ```bash
-dig +short omnicore.irofficial.com
+dig +short omnicore.ironix.dev
 ```
 
 ### 3.4 TLS: pick one
@@ -126,7 +126,7 @@ dig +short omnicore.irofficial.com
 **Option A — Cloudflare Origin Certificate (recommended).** No certbot, valid 15 years.
 
 1. Cloudflare → **SSL/TLS → Origin Server → Create Certificate** → RSA, hostnames
-   `omnicore.irofficial.com` (and `*.irofficial.com` if you like) → 15 years → Create.
+   `omnicore.ironix.dev` (and `*.ironix.dev` if you like) → 15 years → Create.
 2. On the server save the two blocks:
 
    ```bash
@@ -140,7 +140,7 @@ dig +short omnicore.irofficial.com
 3. Install with:
 
    ```bash
-   sudo DOMAIN=omnicore.irofficial.com CF_ORIGIN_CERT=/etc/ssl/cloudflare/omnicore.pem CF_ORIGIN_KEY=/etc/ssl/cloudflare/omnicore.key /tmp/omnicore-bootstrap/deploy.sh vps-install
+   sudo DOMAIN=omnicore.ironix.dev CF_ORIGIN_CERT=/etc/ssl/cloudflare/omnicore.pem CF_ORIGIN_KEY=/etc/ssl/cloudflare/omnicore.key /tmp/omnicore-bootstrap/deploy.sh vps-install
    ```
 
 4. Cloudflare → **SSL/TLS → Overview → Full (strict)**.
@@ -151,8 +151,8 @@ An Origin Certificate is trusted by Cloudflare only, so the record must stay
 **Option B — Let's Encrypt.**
 
 1. Set the DNS record to **DNS only** (grey cloud) temporarily.
-2. Install with `DOMAIN=omnicore.irofficial.com CERTBOT_EMAIL=you@example.com` (see the OCI runbook).
-3. When `https://omnicore.irofficial.com` works, switch the record to **Proxied** and
+2. Install with `DOMAIN=omnicore.ironix.dev CERTBOT_EMAIL=you@example.com` (see the OCI runbook).
+3. When `https://omnicore.ironix.dev` works, switch the record to **Proxied** and
    set SSL/TLS mode to **Full (strict)**. Renewals keep working through Cloudflare.
 
 ### 3.5 Recommended Cloudflare settings
@@ -182,10 +182,10 @@ Optional hardening: allow ports 80/443 in the OCI security list only from
 
 ### 3.7 After DNS works
 
-- Paddle: webhook URL and default payment link use `https://omnicore.irofficial.com`.
-- HighLevel app: redirect URL `https://omnicore.irofficial.com/api/integrations/ghl/callback`,
-  webhook URL `https://omnicore.irofficial.com/api/integrations/ghl/webhook`.
-- `.env`: `PUBLIC_APP_URL` and `ALLOWED_ORIGINS` = `https://omnicore.irofficial.com`,
+- Paddle: webhook URL and default payment link use `https://omnicore.ironix.dev`.
+- HighLevel app: redirect URL `https://omnicore.ironix.dev/api/integrations/ghl/callback`,
+  webhook URL `https://omnicore.ironix.dev/api/integrations/ghl/webhook`.
+- `.env`: `PUBLIC_APP_URL` and `ALLOWED_ORIGINS` = `https://omnicore.ironix.dev`,
   `COOKIE_SECURE=true` (`vps-install` sets these when `DOMAIN` is given).
 
 ### 3.8 Can it all run on Cloudflare instead?

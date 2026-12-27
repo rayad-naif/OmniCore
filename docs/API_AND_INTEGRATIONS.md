@@ -66,7 +66,7 @@ Subscriptions accept `*` (everything), exact names, or prefixes like `conversati
       "is_ticket": false,
       "ticket_number": null,
       "csat_score": null,
-      "url": "https://omnicore.irofficial.com/dashboard/?conversation=a12b…"
+      "url": "https://omnicore.ironix.dev/dashboard/?conversation=a12b…"
     }
   }
 }
@@ -162,11 +162,11 @@ Statuses: `open`, `pending`, `ai_handling`, `closed`, `submitted`, `in_progress`
 `waiting_on_customer`, `resolved`. Priorities: `low`, `normal`, `high`, `urgent`.
 
 ```bash
-curl -H "Authorization: Bearer ock_xxx" "https://omnicore.irofficial.com/api/v1/conversations?status=open&limit=10"
+curl -H "Authorization: Bearer ock_xxx" "https://omnicore.ironix.dev/api/v1/conversations?status=open&limit=10"
 ```
 
 ```bash
-curl -X POST -H "Authorization: Bearer ock_xxx" -H "Content-Type: application/json" -d '{"brand_id":"…","email":"ana@example.com","subject":"Refund","description":"Order 123","priority":"high"}' https://omnicore.irofficial.com/api/v1/tickets
+curl -X POST -H "Authorization: Bearer ock_xxx" -H "Content-Type: application/json" -d '{"brand_id":"…","email":"ana@example.com","subject":"Refund","description":"Order 123","priority":"high"}' https://omnicore.ironix.dev/api/v1/tickets
 ```
 
 ## 4. Slack, Discord, Microsoft Teams
@@ -205,11 +205,11 @@ messages. URLs are validated per provider and stored encrypted.
    distribution **Sub-Account**.
 3. **Advanced Settings → Auth:**
    - Scopes: `contacts.readonly contacts.write conversations.readonly conversations.write conversations/message.readonly conversations/message.write locations.readonly opportunities.readonly opportunities.write calendars.readonly calendars/events.readonly calendars/events.write locations/customFields.readonly locations/customFields.write users.readonly` (the last eight are used by the AI Call Center for booking, pipelines and AI result fields)
-   - Redirect URL: `https://omnicore.irofficial.com/api/integrations/ghl/callback`
+   - Redirect URL: `https://omnicore.ironix.dev/api/integrations/ghl/callback`
    - Create a **client key** → copy _Client ID_ and _Client Secret_ into
      `GHL_CLIENT_ID` and `GHL_CLIENT_SECRET`.
 4. **Advanced Settings → Webhooks:** URL
-   `https://omnicore.irofficial.com/api/integrations/ghl/webhook`; enable
+   `https://omnicore.ironix.dev/api/integrations/ghl/webhook`; enable
    `AppInstall`, `AppUninstall`, `ContactCreate`, `ContactUpdate`, `ContactDelete`,
    `InboundMessage`.
 5. Copy HighLevel's webhook **public key** from their webhook documentation into
