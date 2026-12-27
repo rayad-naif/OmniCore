@@ -49,6 +49,7 @@ export type Section =
   | 'team_chat'
   | 'phone_channels'
   | 'meta'
+  | 'crm'
   | 'ads'
   | 'stores'
   | 'custom';

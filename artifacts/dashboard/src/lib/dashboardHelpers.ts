@@ -97,6 +97,11 @@ export const FEATURE_META: { key: string; label: string; desc: string }[] = [
     label: 'Communities',
     desc: 'Member communities & courses',
   },
+  {
+    key: 'crm',
+    label: 'CRM',
+    desc: 'Pipelines, deals, tasks & contact tags',
+  },
 ];
 export const PERMISSION_LEVELS = ['none', 'read', 'edit'] as const;
 
@@ -117,6 +122,7 @@ export function defaultPermsForRole(role: string): Record<string, string> {
       calendars: 'edit',
       pos: 'edit',
       communities: 'edit',
+      crm: 'edit',
     };
   return {
     inbox: 'edit',
@@ -131,6 +137,7 @@ export function defaultPermsForRole(role: string): Record<string, string> {
     calendars: 'edit',
     pos: 'edit',
     communities: 'none',
+    crm: 'edit',
   };
 }
 
