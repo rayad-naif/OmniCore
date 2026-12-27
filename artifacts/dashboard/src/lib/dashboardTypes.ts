@@ -51,6 +51,7 @@ export type Section =
   | 'meta'
   | 'crm'
   | 'workflows'
+  | 'sites'
   | 'ads'
   | 'stores'
   | 'custom';

@@ -15,6 +15,7 @@ import { MetaSection } from '../MetaSection';
 import { AdsSection } from '../AdsSection';
 import { CrmSection } from '../CrmSection';
 import { WorkflowsSection } from '../WorkflowsSection';
+import { SitesSection } from '../SitesSection';
 
 const authFetch = async () => new Response('[]', { status: 200 });
 const boot: Boot = {
@@ -183,6 +184,11 @@ describe('POS pages render', () => {
       'Workflows',
       <WorkflowsSection key="wf" authFetch={authFetch} canEdit />,
       'Workflows',
+    ],
+    [
+      'Sites',
+      <SitesSection key="sites" authFetch={authFetch} canEdit />,
+      'Sites &amp; funnels',
     ],
     [
       'Ads Manager',

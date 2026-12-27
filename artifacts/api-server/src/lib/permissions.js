@@ -30,6 +30,7 @@ const FEATURES = [
   'communities', // member communities & courses
   'crm', // pipelines, deals, tasks & contact tags
   'automation', // workflows
+  'sites', // websites & funnels
 ];
 
 const LEVELS = { none: 0, read: 1, edit: 2 };
@@ -59,6 +60,7 @@ function defaultPermissionsForRole(role) {
       communities: 'edit',
       crm: 'edit',
       automation: 'edit',
+      sites: 'edit',
     };
   }
   // agent
@@ -77,6 +79,7 @@ function defaultPermissionsForRole(role) {
     communities: 'none',
     crm: 'edit',
     automation: 'none',
+    sites: 'none',
   };
 }
 

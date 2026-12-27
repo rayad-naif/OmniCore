@@ -28,6 +28,7 @@ import {
   BarChart3,
   SquareKanban,
   Workflow,
+  PanelsTopLeft,
 } from 'lucide-react';
 import type { Section } from '../../lib/dashboardTypes';
 
@@ -133,6 +134,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: <Workflow size={I} />,
         feature: 'automation',
         keywords: 'automation triggers actions follow up sequence drip zap',
+      },
+      {
+        key: 'sites',
+        label: 'Sites & Funnels',
+        icon: <PanelsTopLeft size={I} />,
+        feature: 'sites',
+        keywords: 'website landing page funnel builder forms opt-in',
       },
       {
         key: 'ads',
