@@ -802,6 +802,9 @@ async function provisionTenantFromPaddleEvent(
   }
 }
 
+// ── WhatsApp Cloud API webhooks (raw body for X-Hub-Signature-256) ───────────
+app.use('/api/whatsapp', require('./channels/routes').webhookRouter);
+
 // ── GoHighLevel webhooks (raw body for signature verification) ───────────────
 app.post(
   '/api/integrations/ghl/webhook',

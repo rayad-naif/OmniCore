@@ -10,6 +10,7 @@ import { CampaignsSection } from '../CampaignsSection';
 import { CalendarsSection } from '../CalendarsSection';
 import { CommunitiesSection } from '../CommunitiesSection';
 import { TeamChatSection } from '../TeamChatSection';
+import { DeliveryBadge, PhoneChannelsSection } from '../PhoneChannels';
 
 const authFetch = async () => new Response('[]', { status: 200 });
 const boot: Boot = {
@@ -157,6 +158,17 @@ describe('POS pages render', () => {
       'Team chat',
       <TeamChatSection key="tc" authFetch={authFetch} meId="m" isAdmin />,
       'Direct messages',
+    ],
+    [
+      'SMS & WhatsApp',
+      <PhoneChannelsSection key="pc" authFetch={authFetch} canEdit canSeeSms />,
+      'WhatsApp (Meta Cloud API)',
+    ],
+    ['Delivery: read', <DeliveryBadge key="d1" status="read" />, 'Read'],
+    [
+      'Delivery: failed',
+      <DeliveryBadge key="d2" status="failed" error="Number not valid" />,
+      'Number not valid',
     ],
   ])('%s', (_name, el, text) => {
     expect(renderToString(el)).toContain(text);

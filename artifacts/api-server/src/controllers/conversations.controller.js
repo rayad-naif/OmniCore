@@ -17,6 +17,7 @@
  */
 
 const { Router } = require('express');
+const channels = require('../channels/service');
 const {
   requireAuth,
   requirePermissionByMethod,
@@ -343,6 +344,9 @@ router.get('/', async (req, res, next) => {
            c.assigned_agent_id, c.is_ticket, c.visitor_id,
            c.csat_score, c.brand_id, c.visitor_last_read_at,
            c.referrer_url, c.current_url, c.ticket_number,
+           to_jsonb(c)->>'contact_address'                  AS contact_address,
+           to_jsonb(c)->>'last_inbound_at'                  AS last_inbound_at,
+           to_jsonb(c)->'channel_account'->>'kind'          AS channel_kind,
            v.email                                          AS visitor_email,
            COALESCE(v.display_name, v.email, 'Visitor')    AS visitor_name,
            a.name                                           AS agent_name,
@@ -606,6 +610,8 @@ router.get('/:id/messages', async (req, res, next) => {
       `SELECT
          m.id, m.conversation_id, m.sender_type, m.message_body,
          m.is_internal_note, m.attachments_json, m.created_at,
+         to_jsonb(m)->>'delivery_status' AS delivery_status,
+         to_jsonb(m)->>'delivery_error'  AS delivery_error,
          COALESCE(ag.name, vis.display_name, vis.email, m.sender_type) AS sender_name
        FROM messages m
        LEFT JOIN agents   ag  ON (m.sender_type IN ('agent','bot') AND ag.id  = m.sender_id)
@@ -637,13 +643,23 @@ router.post('/:id/messages', async (req, res, next) => {
         .json({ error: 'message body or attachment is required' });
 
     const { rows: convRows } = await pool.query(
-      `SELECT id, status, tenant_id, visitor_id, is_ticket, ticket_number, subject FROM conversations WHERE id = $1 AND tenant_id = $2`,
+      `SELECT * FROM conversations WHERE id = $1 AND tenant_id = $2`,
       [req.params.id, tenantId(req)],
     );
     if (!convRows[0])
       return res.status(404).json({ error: 'Conversation not found' });
     if (convRows[0].status === 'closed')
       return res.status(409).json({ error: 'Conversation is closed' });
+    // SMS / WhatsApp: replies go to the customer's phone. WhatsApp only allows
+    // free text within 24 hours of the customer's last message.
+    const isPhoneChannel = ['sms', 'whatsapp'].includes(convRows[0].channel);
+    if (isPhoneChannel && !isInternalNote) {
+      try {
+        channels.assertCanReply(convRows[0]);
+      } catch (err) {
+        return res.status(409).json({ error: err.message, code: err.code });
+      }
+    }
 
     const attachmentsJson = hasAttachments ? JSON.stringify(attachments) : '[]';
     const { rows: newMsg } = await pool.query(
@@ -683,8 +699,14 @@ router.post('/:id/messages', async (req, res, next) => {
       'agent_message_sent',
     );
 
+    // SMS / WhatsApp: send to the customer's phone; the result arrives as a
+    // server:message_updated event (queued → sent / failed).
+    if (isPhoneChannel && !isInternalNote) {
+      void channels.deliver(req.params.id, result);
+    }
+
     // Non-blocking: email visitor when agent replies (not for internal notes)
-    if (!Boolean(isInternalNote)) {
+    if (!Boolean(isInternalNote) && !isPhoneChannel) {
       pool
         .query(
           `SELECT v.email FROM conversations c JOIN visitors v ON v.id = c.visitor_id WHERE c.id = $1`,

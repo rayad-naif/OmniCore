@@ -33,6 +33,7 @@ const {
   MERGE_TAGS,
   verifyUnsubscribeToken,
   escapeHtml,
+  normalizePhone,
 } = require('./render');
 const svc = require('./service');
 
@@ -104,18 +105,44 @@ publicRouter.all(
   wrap(async (req, res) => {
     await ensureSchema();
     const { rows } = await require('../lib/db').pool.query(
-      `SELECT provider FROM sms_providers WHERE inbound_key = $1`,
+      `SELECT id, tenant_id, provider FROM sms_providers WHERE inbound_key = $1`,
       [req.params.key],
     );
     if (!rows.length) return res.status(404).end();
     const parsed = PROVIDERS[rows[0].provider]?.inbound(req);
     if (parsed?.from) {
-      const kw = await svc.handleInboundSms(
-        req.params.key,
-        parsed.from,
-        parsed.text,
-      );
-      if (kw) logger.info({ kw }, 'campaign_sms_keyword');
+      // Twilio delivers WhatsApp messages to the same webhook, as "whatsapp:+…".
+      const viaWhatsApp = /^whatsapp:/i.test(parsed.from);
+      if (!viaWhatsApp) {
+        const kw = await svc.handleInboundSms(
+          req.params.key,
+          parsed.from,
+          parsed.text,
+        );
+        if (kw) logger.info({ kw }, 'campaign_sms_keyword');
+      }
+      // Every reply also lands in the inbox as an SMS or WhatsApp conversation.
+      try {
+        const settings = await svc.getSettings(rows[0].tenant_id);
+        const phone = normalizePhone(
+          String(parsed.from).replace(/^whatsapp:/i, ''),
+          settings.default_country_code,
+        );
+        if (phone)
+          await require('../channels/service').ingest({
+            tenantId: rows[0].tenant_id,
+            channel: viaWhatsApp ? 'whatsapp' : 'sms',
+            phone,
+            text: parsed.text,
+            externalId: parsed.id ? `${rows[0].provider}:${parsed.id}` : null,
+            account: {
+              kind: viaWhatsApp ? 'twilio_whatsapp' : 'sms',
+              id: rows[0].id,
+            },
+          });
+      } catch (err) {
+        logger.error({ err }, 'inbox_sms_ingest_failed');
+      }
     }
     // Twilio expects TwiML; an empty response sends no auto-reply.
     if (rows[0].provider === 'twilio')
