@@ -105,6 +105,55 @@ interface PhoneConv {
 }
 
 // ─── Bar above the reply box ────────────────────────────────────────────────────
+/** Messenger / Instagram: normal replies for 24 hours, "human agent" follow-ups up to 7 days. */
+export function metaWindow(
+  lastInboundAt: string | null | undefined,
+  now = Date.now(),
+) {
+  const last = lastInboundAt ? new Date(lastInboundAt).getTime() : 0;
+  if (!last || now - last > 7 * 24 * 3_600_000) return 'closed' as const;
+  return now - last > 24 * 3_600_000
+    ? ('human_agent' as const)
+    : ('open' as const);
+}
+
+function MetaWindowBar({ conv }: { conv: PhoneConv }) {
+  const name = conv.channel === 'instagram' ? 'Instagram' : 'Messenger';
+  const state = metaWindow(conv.last_inbound_at);
+  const left = windowLeft(
+    conv.last_inbound_at
+      ? new Date(
+          new Date(conv.last_inbound_at).getTime() + 24 * 3_600_000,
+        ).toISOString()
+      : null,
+  );
+  const cls =
+    state === 'closed'
+      ? 'border-amber-200 bg-amber-50 text-amber-800'
+      : 'border-slate-200 bg-white text-slate-500';
+  return (
+    <div
+      className={`flex flex-wrap items-center gap-2 border-t px-4 py-2 text-xs ${cls}`}
+    >
+      <span className="font-medium">{name}</span>
+      {state === 'open' && <span>· Reply freely for another {left}.</span>}
+      {state === 'human_agent' && (
+        <span>
+          · More than 24 hours since their last message: replies are sent as a
+          human-agent follow-up (allowed for 7 days, if your Meta app has that
+          permission).
+        </span>
+      )}
+      {state === 'closed' && (
+        <span>
+          · More than 7 days since their last message, so {name} won’t deliver a
+          reply until they write again.
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function PhoneChannelBar({
   conv,
   authFetch,
@@ -118,6 +167,8 @@ export function PhoneChannelBar({
     const t = setInterval(() => tick((n) => n + 1), 60_000);
     return () => clearInterval(t);
   }, []);
+  if (conv.channel === 'messenger' || conv.channel === 'instagram')
+    return <MetaWindowBar conv={conv} />;
   if (conv.channel !== 'sms' && conv.channel !== 'whatsapp') return null;
   const to = conv.contact_address || 'the customer';
   if (conv.channel === 'sms')

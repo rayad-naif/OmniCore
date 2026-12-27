@@ -11,6 +11,8 @@ import { CalendarsSection } from '../CalendarsSection';
 import { CommunitiesSection } from '../CommunitiesSection';
 import { TeamChatSection } from '../TeamChatSection';
 import { DeliveryBadge, PhoneChannelsSection } from '../PhoneChannels';
+import { MetaSection } from '../MetaSection';
+import { AdsSection } from '../AdsSection';
 
 const authFetch = async () => new Response('[]', { status: 200 });
 const boot: Boot = {
@@ -165,6 +167,21 @@ describe('POS pages render', () => {
       'WhatsApp (Meta Cloud API)',
     ],
     ['Delivery: read', <DeliveryBadge key="d1" status="read" />, 'Read'],
+    [
+      'Facebook & Instagram',
+      <MetaSection key="meta" authFetch={authFetch} canEdit canSeeLeads />,
+      'Facebook &amp; Instagram',
+    ],
+    [
+      'Ads Manager',
+      <AdsSection
+        key="ads"
+        authFetch={authFetch}
+        canEdit
+        onOpenMeta={() => {}}
+      />,
+      'Ads Manager',
+    ],
     [
       'Delivery: failed',
       <DeliveryBadge key="d2" status="failed" error="Number not valid" />,

@@ -23,6 +23,11 @@ const httpError = (status, message, extra = {}) =>
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isId = (v) => UUID.test(String(v || ''));
 const WINDOW_MS = 24 * 60 * 60 * 1000;
+/** Meta allows "human agent" follow-ups on Messenger and Instagram for 7 days. */
+const HUMAN_AGENT_MS = 7 * 24 * 60 * 60 * 1000;
+/** Conversations whose replies go to an outside service rather than the widget or email. */
+const REMOTE_CHANNELS = ['sms', 'whatsapp', 'messenger', 'instagram'];
+const PHONE_CHANNELS = ['sms', 'whatsapp'];
 
 function sockets() {
   return require('../services/socket.service');
@@ -221,6 +226,14 @@ async function contactFor(tenantId, brandId, phone, name) {
   return created[0].id;
 }
 
+const channelName = (c) =>
+  ({
+    whatsapp: 'WhatsApp',
+    sms: 'SMS',
+    messenger: 'Facebook',
+    instagram: 'Instagram',
+  })[c] || c;
+
 const CONV_SELECT = `SELECT c.*, COALESCE(v.display_name, v.email, 'Visitor') AS visitor_name, v.email AS visitor_email,
     b.brand_name, c.channel_account->>'kind' AS channel_kind
   FROM conversations c JOIN visitors v ON v.id = c.visitor_id LEFT JOIN brands b ON b.id = c.brand_id`;
@@ -235,12 +248,36 @@ async function conversationFor({
   account,
   subject,
 }) {
-  const visitorId = await contactFor(tenantId, brandId, phone, name);
   const { rows } = await pool.query(
-    `SELECT id FROM conversations WHERE tenant_id = $1 AND channel = $2 AND contact_address = $3
+    `SELECT id, visitor_id FROM conversations WHERE tenant_id = $1 AND channel = $2 AND contact_address = $3
       ORDER BY updated_at DESC LIMIT 1`,
     [tenantId, channel, phone],
   );
+  // Phone channels share one contact per number; Messenger and Instagram ids
+  // are per page, so their contact comes from the conversation itself.
+  let visitorId;
+  if (PHONE_CHANNELS.includes(channel))
+    visitorId = await contactFor(tenantId, brandId, phone, name);
+  else if (rows[0]) {
+    visitorId = rows[0].visitor_id;
+    if (name)
+      await pool.query(
+        `UPDATE visitors SET display_name = $2, last_seen_at = NOW() WHERE id = $1 AND (display_name IS NULL OR display_name = 'Visitor' OR display_name LIKE 'Facebook user%' OR display_name LIKE 'Instagram user%')`,
+        [visitorId, name.slice(0, 120)],
+      );
+  } else {
+    const { rows: v } = await pool.query(
+      `INSERT INTO visitors (tenant_id, brand_id, session_token, display_name, source)
+       VALUES ($1,$2,gen_random_uuid()::text,$3,$4) RETURNING id`,
+      [
+        tenantId,
+        brandId,
+        (name || `${channelName(channel)} user`).slice(0, 120),
+        channel,
+      ],
+    );
+    visitorId = v[0].id;
+  }
   if (rows[0]) {
     // Replies go out through the number the customer last used.
     await pool.query(
@@ -264,8 +301,6 @@ async function conversationFor({
   );
   return { id: created[0].id, created: true };
 }
-
-const channelName = (c) => (c === 'whatsapp' ? 'WhatsApp' : 'SMS');
 
 /**
  * Records an incoming SMS or WhatsApp message.
@@ -302,7 +337,7 @@ async function ingest({
     phone,
     name,
     account,
-    subject: `${channelName(channel)} from ${name || phone}`,
+    subject: `${channelName(channel)} message from ${name || phone}`,
   });
   const { rows } = await pool.query(
     `INSERT INTO messages (conversation_id, sender_type, sender_id, message_body, external_id)
@@ -335,6 +370,18 @@ async function ingest({
 // ── Outgoing ─────────────────────────────────────────────────────────────────
 /** Throws if a free-form WhatsApp reply isn't allowed right now. */
 function assertCanReply(conv) {
+  if (conv.channel === 'messenger' || conv.channel === 'instagram') {
+    const last = conv.last_inbound_at
+      ? new Date(conv.last_inbound_at).getTime()
+      : 0;
+    if (Date.now() - last > HUMAN_AGENT_MS)
+      throw httpError(
+        409,
+        `${channelName(conv.channel)} only allows replies within 7 days of the customer’s last message.`,
+        { code: 'meta_window_closed' },
+      );
+    return;
+  }
   if (conv.channel !== 'whatsapp') return;
   const last = conv.last_inbound_at
     ? new Date(conv.last_inbound_at).getTime()
@@ -348,6 +395,16 @@ function assertCanReply(conv) {
 }
 
 function windowInfo(conv) {
+  if (conv.channel === 'messenger' || conv.channel === 'instagram') {
+    const last = conv.last_inbound_at
+      ? new Date(conv.last_inbound_at).getTime()
+      : 0;
+    return {
+      open: last + HUMAN_AGENT_MS > Date.now(),
+      standard_until: last ? new Date(last + WINDOW_MS).toISOString() : null,
+      closes_at: last ? new Date(last + HUMAN_AGENT_MS).toISOString() : null,
+    };
+  }
   if (conv.channel !== 'whatsapp') return null;
   const last = conv.last_inbound_at
     ? new Date(conv.last_inbound_at).getTime()
@@ -439,6 +496,8 @@ async function sendThrough(conv, text, attachments = []) {
   const account = conv.channel_account || {};
   const to = conv.contact_address;
   if (!to) throw new Error('This conversation has no phone number');
+  if (account.kind === 'messenger' || account.kind === 'instagram')
+    return require('../meta/service').sendMessage(conv, text, attachments);
   const files = (Array.isArray(attachments) ? attachments : []).filter(
     (a) => a && a.url,
   );
@@ -495,7 +554,7 @@ async function deliver(conversationId, message) {
     const conv = rows[0];
     if (
       !conv ||
-      !['sms', 'whatsapp'].includes(conv.channel) ||
+      !REMOTE_CHANNELS.includes(conv.channel) ||
       message.is_internal_note
     )
       return;
@@ -751,14 +810,17 @@ module.exports = {
   httpError,
   isId,
   WINDOW_MS,
+  HUMAN_AGENT_MS,
+  REMOTE_CHANNELS,
+  ingest,
+  setDelivery,
+  absoluteUrl,
   listAccounts,
   saveAccount,
   deleteAccount,
   accountByKey,
-  ingest,
   assertCanReply,
   windowInfo,
-  absoluteUrl,
   toPlainText,
   applyStatus,
   deliver,

@@ -650,9 +650,11 @@ router.post('/:id/messages', async (req, res, next) => {
       return res.status(404).json({ error: 'Conversation not found' });
     if (convRows[0].status === 'closed')
       return res.status(409).json({ error: 'Conversation is closed' });
-    // SMS / WhatsApp: replies go to the customer's phone. WhatsApp only allows
-    // free text within 24 hours of the customer's last message.
-    const isPhoneChannel = ['sms', 'whatsapp'].includes(convRows[0].channel);
+    // SMS / WhatsApp / Messenger / Instagram: replies go out through that service,
+    // within each service's reply window.
+    const isPhoneChannel = channels.REMOTE_CHANNELS.includes(
+      convRows[0].channel,
+    );
     if (isPhoneChannel && !isInternalNote) {
       try {
         channels.assertCanReply(convRows[0]);

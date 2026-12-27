@@ -21,7 +21,7 @@ function ensureSchema() {
       .query(
         `ALTER TABLE conversations DROP CONSTRAINT IF EXISTS conversations_channel_check;
          ALTER TABLE conversations ADD CONSTRAINT conversations_channel_check
-           CHECK (channel IN ('widget','email','api','sms','whatsapp'));
+           CHECK (channel IN ('widget','email','api','sms','whatsapp','messenger','instagram'));
          ALTER TABLE conversations ADD COLUMN IF NOT EXISTS contact_address TEXT;
          ALTER TABLE conversations ADD COLUMN IF NOT EXISTS channel_account JSONB NOT NULL DEFAULT '{}';
          ALTER TABLE conversations ADD COLUMN IF NOT EXISTS last_inbound_at TIMESTAMPTZ;

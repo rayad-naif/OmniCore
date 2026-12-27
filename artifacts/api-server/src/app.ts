@@ -804,6 +804,8 @@ async function provisionTenantFromPaddleEvent(
 
 // ── WhatsApp Cloud API webhooks (raw body for X-Hub-Signature-256) ───────────
 app.use('/api/whatsapp', require('./channels/routes').webhookRouter);
+// Facebook / Instagram webhooks and the Facebook Login return address.
+app.use('/api/meta', require('./meta/routes').publicRouter);
 
 // ── GoHighLevel webhooks (raw body for signature verification) ───────────────
 app.post(

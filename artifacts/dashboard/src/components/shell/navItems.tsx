@@ -24,6 +24,8 @@ import {
   GraduationCap,
   MessagesSquare,
   Smartphone,
+  Facebook,
+  BarChart3,
 } from 'lucide-react';
 import type { Section } from '../../lib/dashboardTypes';
 
@@ -114,6 +116,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: <Megaphone size={I} />,
         feature: 'marketing',
         keywords: 'email sms marketing newsletter broadcast bulk text twilio',
+      },
+      {
+        key: 'ads',
+        label: 'Ads Manager',
+        icon: <BarChart3 size={I} />,
+        feature: 'marketing',
+        keywords: 'facebook instagram meta ads campaigns budget spend leads',
       },
       {
         key: 'communities',
@@ -207,6 +216,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: <Mail size={I} />,
         feature: 'settings',
         keywords: 'mail imap smtp sending',
+      },
+      {
+        key: 'meta',
+        label: 'Facebook & Instagram',
+        icon: <Facebook size={I} />,
+        feature: 'settings',
+        keywords: 'meta messenger instagram dm lead ads pages connect',
       },
       {
         key: 'phone_channels',
