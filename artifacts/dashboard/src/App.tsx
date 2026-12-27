@@ -39,6 +39,7 @@ import { PaymentsSection, fmtMoney as fmtMinorUnits } from './sections/PaymentsS
 import { CampaignsSection } from './sections/CampaignsSection'
 import { CalendarsSection } from './sections/CalendarsSection'
 import { PosSection } from './sections/pos/PosSection'
+import { CommunitiesSection } from './sections/CommunitiesSection'
 import { StoresSection } from './sections/StoresSection'
 import { StoresAdminPanel } from './sections/StoresAdminPanel'
 import { CopilotPanel } from './components/CopilotPanel'
@@ -5202,6 +5203,7 @@ function Dashboard() {
           {section === 'voice'       && <VoiceSection authFetch={authFetch} role={agent?.role || 'agent'} />}
           {section === 'hr'          && <HrSection authFetch={authFetch} role={agent?.role || 'agent'} />}
           {section === 'payments'    && <PaymentsSection authFetch={authFetch} role={agent?.role || 'agent'} />}
+          {section === 'communities' && <CommunitiesSection authFetch={authFetch} canEdit={can('communities', 'edit')} />}
           {section === 'pos'         && <PosSection authFetch={authFetch} />}
           {section === 'calendars'   && <CalendarsSection authFetch={authFetch} meId={agent?.id || ''} role={workspaceOverride ? 'admin' : agent?.role || 'agent'} canEdit={can('calendars', 'edit')} />}
           {section === 'campaigns'   && <CampaignsSection authFetch={authFetch} tenantId={workspaceOverride?.tenantId ?? agent?.tenantId ?? ''} canEdit={can('marketing', 'edit')} onOpenSmtp={() => setSection('smtp')} />}

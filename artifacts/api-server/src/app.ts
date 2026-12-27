@@ -816,6 +816,7 @@ app.use('/api/pay/webhooks', paymentsPublic.webhookRouter);
 app.use('/pay', paymentsPublic.pageRouter);
 // ── Calendars: public booking pages ──
 app.use('/book', require('./calendars/page').pageRouter);
+app.use('/community', require('./communities/page').pageRouter);
 
 // ── Online stores: WooCommerce webhooks and the OmniCore Commerce plugin (raw body) ──
 const storesPublic = require('./stores/public');
@@ -827,6 +828,10 @@ require('./payments/service').onPaymentEvent(
 // POS sales paid online through a payment link finish when the payment arrives.
 require('./payments/service').onPaymentEvent(
   require('./pos/sales').onPaymentEvent,
+);
+// Paid community memberships activate when their invoice is paid.
+require('./payments/service').onPaymentEvent(
+  require('./communities/service').onPaymentEvent,
 );
 
 // ── Body parsers ──────────────────────────────────────────────────────────────

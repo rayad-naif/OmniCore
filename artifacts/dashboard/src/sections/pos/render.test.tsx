@@ -8,6 +8,7 @@ import { PosSection } from './PosSection';
 import { Terminal } from './Terminal';
 import { CampaignsSection } from '../CampaignsSection';
 import { CalendarsSection } from '../CalendarsSection';
+import { CommunitiesSection } from '../CommunitiesSection';
 
 const authFetch = async () => new Response('[]', { status: 200 });
 const boot: Boot = {
@@ -145,6 +146,11 @@ describe('POS pages render', () => {
         canEdit
       />,
       'Schedule',
+    ],
+    [
+      'Communities',
+      <CommunitiesSection key="co" authFetch={authFetch} canEdit />,
+      'New community',
     ],
   ])('%s', (_name, el, text) => {
     expect(renderToString(el)).toContain(text);

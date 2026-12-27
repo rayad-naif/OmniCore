@@ -96,6 +96,10 @@ const pos: {
   router: IRouter;
   publicRouter: IRouter;
 } = require('../pos/routes');
+const communities: {
+  router: IRouter;
+  portal: IRouter;
+} = require('../communities/routes');
 
 const router: IRouter = Router();
 
@@ -128,6 +132,9 @@ router.use('/book', calendars.publicRouter);
 // Point of sale: public digital receipts, then the signed-in API.
 router.use('/pos', pos.publicRouter);
 router.use('/pos', pos.router);
+// Communities: staff management, and the members' portal API.
+router.use('/communities', communities.router);
+router.use('/community', communities.portal);
 
 // Public REST API v1 (workspace API keys)
 router.use('/v1', publicApiRouter);
