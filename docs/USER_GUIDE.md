@@ -3,7 +3,7 @@
 For workspace owners, admins, supervisors and agents. The platform owner's setup
 (super admin, plans, platform email) is in [ENVIRONMENT.md §3](ENVIRONMENT.md#3-super-admin-platform-owner).
 
-Sign in at **https://omnicore.irofficial.com/dashboard/** (or your own domain).
+Sign in at **https://omnicore.ironix.dev/dashboard/** (or your own domain).
 
 ---
 
@@ -24,7 +24,7 @@ Sign in at **https://omnicore.irofficial.com/dashboard/** (or your own domain).
      };
    </script>
    <script
-     src="https://omnicore.irofficial.com/api/widget/widget.js"
+     src="https://omnicore.ironix.dev/api/widget/widget.js"
      async
    ></script>
    ```

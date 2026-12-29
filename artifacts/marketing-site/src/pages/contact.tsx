@@ -7,7 +7,6 @@ import { Mail, MapPin, Phone } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { track } from "@/lib/analytics";
-import { BookingCalendar } from "@/components/booking-calendar";
 
 export default function Contact() {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -190,12 +189,20 @@ export default function Contact() {
           <div className="max-w-3xl mx-auto text-center mb-10">
             <h2 className="text-3xl md:text-4xl font-bold font-serif mb-4">Book a setup call</h2>
             <p className="text-muted-foreground text-balance">
-              Prefer to talk it through first? Schedule a call and we'll help you get your
+              Prefer to talk it through first? Message us on WhatsApp to pick a time, and we'll help you get your
               account configured and your brands connected.
             </p>
           </div>
-          <div className="max-w-3xl mx-auto bg-card border border-border/50 rounded-3xl shadow-sm p-2 md:p-4 overflow-hidden">
-            <BookingCalendar />
+          <div className="flex justify-center">
+            <a
+              href="https://wa.me/923294816780?text=Hi%2C%20I%27d%20like%20to%20book%20an%20OmniCore%20setup%20call."
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Button className="rounded-full px-8 bg-[#B8892F] hover:bg-[#9A7426] text-white font-semibold">
+                Book on WhatsApp
+              </Button>
+            </a>
           </div>
         </div>
       </section>

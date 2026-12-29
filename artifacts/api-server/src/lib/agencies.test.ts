@@ -105,10 +105,10 @@ describe('white-label text', () => {
     expect(agencies.rebrandText('OmniCore', { appName: 'OmniCore' })).toBe(
       'OmniCore',
     );
-    process.env.PUBLIC_APP_URL = 'https://omnicore.irofficial.com';
+    process.env.PUBLIC_APP_URL = 'https://omnicore.ironix.dev';
     expect(
       agencies.rebrandLinks(
-        '<a href="https://omnicore.irofficial.com/dashboard/?x=1">',
+        '<a href="https://omnicore.ironix.dev/dashboard/?x=1">',
         'https://help.acme.com',
       ),
     ).toBe('<a href="https://help.acme.com/dashboard/?x=1">');

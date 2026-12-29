@@ -38,7 +38,7 @@ services:
       - key: PADDLE_ENVIRONMENT
         value: sandbox
       # PUBLIC_APP_URL defaults to Render's onrender.com URL. Set it when you
-      # add a custom domain (e.g. https://omnicore.irofficial.com).
+      # add a custom domain (e.g. https://omnicore.ironix.dev).
       - key: PUBLIC_APP_URL
         sync: false
       - key: SUPER_ADMIN_EMAIL

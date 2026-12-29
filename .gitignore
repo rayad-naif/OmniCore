@@ -66,3 +66,8 @@ artifacts/uploads/*
 # Keys and certificates never belong in the repository
 *.key
 *.pem
+
+# Settings files hold passwords and API keys
+.env
+.env.*
+!.env.example

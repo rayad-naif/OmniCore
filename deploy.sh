@@ -31,7 +31,7 @@ API_PORT="${PORT:-8080}"
 DB_NAME="${DB_NAME:-omnicore}"
 DB_USER="${DB_USER:-omnicore}"
 PM2_APP_NAME="${PM2_APP_NAME:-omnicore-api}"
-DOMAIN="${DOMAIN:-}"                 # e.g. omnicore.irofficial.com (enables nginx server_name + HTTPS)
+DOMAIN="${DOMAIN:-}"                 # e.g. omnicore.ironix.dev (enables nginx server_name + HTTPS)
 CERTBOT_EMAIL="${CERTBOT_EMAIL:-}"   # Let's Encrypt account email (needed for automatic HTTPS)
 RUN_USER="${RUN_USER:-ubuntu}"       # Non-root user that owns the app and runs PM2
 REPO_BRANCH="${REPO_BRANCH:-main}"
@@ -779,7 +779,7 @@ cmd_help() {
   echo "  DB_PASSWORD    Database password (vps-install only)"
   echo "  PM2_APP_NAME   PM2 process name (default: omnicore-api)"
   echo "  REPO_URL       Git repository URL (vps-install only)"
-  echo "  DOMAIN         Public hostname, e.g. omnicore.irofficial.com (vps-install)"
+  echo "  DOMAIN         Public hostname, e.g. omnicore.ironix.dev (vps-install)"
   echo "  CERTBOT_EMAIL  Let's Encrypt account email (vps-install)"
   echo "  CF_ORIGIN_CERT Cloudflare Origin Certificate PEM path — TLS without certbot"
   echo "  CF_ORIGIN_KEY  Private key for CF_ORIGIN_CERT"

@@ -4,14 +4,14 @@
 
 ## Main pages
 
-- [Home](https://omnicore.irofficial.com/): Overview of the all-in-one platform — every customer channel in one AI inbox, plus CRM, automation, marketing, booking, sales and payments.
-- [Features](https://omnicore.irofficial.com/features): All 16 tools, grouped into talking to customers, winning business and running the business.
-- [Pricing](https://omnicore.irofficial.com/pricing): Plans and pricing. Starter $29/month, Growth $79/month, and a custom Enterprise plan. All plans include a 14-day free trial; taxes are calculated at checkout.
-- [Help Center](https://omnicore.irofficial.com/help): Setup guides for the omnichannel helpdesk, live chat widget, email integration, and AI bot deflection.
-- [Contact](https://omnicore.irofficial.com/contact): Reach the sales and support team, book a setup call, or ask about Enterprise plans.
+- [Home](https://omnicore.ironix.dev/): Overview of the all-in-one platform — every customer channel in one AI inbox, plus CRM, automation, marketing, booking, sales and payments.
+- [Features](https://omnicore.ironix.dev/features): All 16 tools, grouped into talking to customers, winning business and running the business.
+- [Pricing](https://omnicore.ironix.dev/pricing): Plans and pricing. Starter $29/month, Growth $79/month, and a custom Enterprise plan. All plans include a 14-day free trial; taxes are calculated at checkout.
+- [Help Center](https://omnicore.ironix.dev/help): Setup guides for the omnichannel helpdesk, live chat widget, email integration, and AI bot deflection.
+- [Contact](https://omnicore.ironix.dev/contact): Reach the sales and support team, book a setup call, or ask about Enterprise plans.
 
 ## Legal
 
-- [Terms of Service](https://omnicore.irofficial.com/terms): Subscription terms, billing, trials, and acceptable use.
-- [Privacy Policy](https://omnicore.irofficial.com/privacy): How Atelier OmniCore collects, uses, and protects customer data.
-- [Refund Policy](https://omnicore.irofficial.com/refunds): Refund, cancellation, and trial terms. New subscribers may request a full refund within 30 days.
+- [Terms of Service](https://omnicore.ironix.dev/terms): Subscription terms, billing, trials, and acceptable use.
+- [Privacy Policy](https://omnicore.ironix.dev/privacy): How Atelier OmniCore collects, uses, and protects customer data.
+- [Refund Policy](https://omnicore.ironix.dev/refunds): Refund, cancellation, and trial terms. New subscribers may request a full refund within 30 days.

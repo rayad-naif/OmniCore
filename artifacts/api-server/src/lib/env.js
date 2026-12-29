@@ -29,7 +29,7 @@ function verifyEnv(env = process.env, exit = (code) => process.exit(code)) {
  *
  * Order of precedence:
  *   1. PUBLIC_APP_URL — explicit override (the custom domain, e.g.
- *      https://omnicore.irofficial.com). This must match the domain approved
+ *      https://omnicore.ironix.dev). This must match the domain approved
  *      in the payment provider dashboard (Paddle rejects unapproved domains).
  *   2. REPLIT_DOMAINS — the first Replit-managed domain.
  *   3. request host   — only when a `req` object is available.
