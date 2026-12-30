@@ -31,7 +31,7 @@ const PRICING_FAQ = [
   },
   {
     q: 'Can I switch plans?',
-    a: 'Yes — upgrade or downgrade at any time from the Billing section of your dashboard. Changes take effect at the next billing cycle.',
+    a: 'Yes, at any time from the Billing section of your dashboard. The change applies right away, and you see what you pay before you confirm. During the free trial you pay nothing until the trial ends.',
   },
   {
     q: 'Are there any setup fees?',

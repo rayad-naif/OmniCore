@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, RefreshCw } from 'lucide-react';
 import { ensurePaddle } from '../lib/paddle';
-import { checkoutMode } from '../lib/checkout';
+import {
+  checkoutMode,
+  planChangeQuestion,
+  type CheckoutResult,
+} from '../lib/checkout';
 import { fmtMoney } from '../lib/dashboardHelpers';
 import type {
   BillingPlan,
@@ -13,9 +17,7 @@ export interface BillingApi {
   listBillingPlans: () => Promise<BillingPlan[]>;
   getSubscription: () => Promise<SubscriptionInfo>;
   getPlanUsage: () => Promise<PlanUsage>;
-  createCheckout: (
-    plan: string,
-  ) => Promise<{ url: string; transactionId?: string; provider?: string }>;
+  createCheckout: (plan: string, confirm?: boolean) => Promise<CheckoutResult>;
   getBillingPortal: () => Promise<string>;
   createUpgradeRequest: (
     plan: string,
@@ -130,6 +132,19 @@ export function BillingSection({ api }: { api: BillingApi }) {
     setBusy(plan);
     try {
       const result = await api.createCheckout(plan);
+      if (result.preview) {
+        const name = plans.find((p) => p.plan === plan)?.name ?? plan;
+        if (
+          window.confirm(planChangeQuestion(name, result.preview, fmtMoney))
+        ) {
+          await api.createCheckout(plan, true);
+          setNotice(
+            `Your plan is changing to ${name}. Reload this page in a minute to use it.`,
+          );
+        }
+        setBusy(null);
+        return;
+      }
       const paddle =
         result.transactionId && result.provider === 'paddle'
           ? await ensurePaddle(sub?.customerId ?? null)

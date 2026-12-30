@@ -55,6 +55,7 @@ import { CopilotPanel } from './components/CopilotPanel'
 import { Sidebar as ShellSidebar } from './components/shell/Sidebar'
 import { TopBar } from './components/shell/TopBar'
 import { CommandPalette } from './components/shell/CommandPalette'
+import type { CheckoutResult } from './lib/checkout'
 import { visibleGroups, findNavItem, inPlan } from './components/shell/navItems'
 import { useTheme } from './lib/theme'
 
@@ -356,10 +357,10 @@ function useApi() {
       if (!r.ok) throw new Error(`${r.status}`)
       return r.json() as Promise<PlanUsage>
     },
-    createCheckout: async (plan: string): Promise<{ url: string; transactionId?: string; provider?: string }> => {
-      const r = await authFetch(`${API}/checkout`, { method: 'POST', body: JSON.stringify({ plan }) })
+    createCheckout: async (plan: string, confirm = false): Promise<CheckoutResult> => {
+      const r = await authFetch(`${API}/checkout`, { method: 'POST', body: JSON.stringify({ plan, confirm }) })
       if (!r.ok) { const err = await r.json() as { error?: string }; throw new Error(err.error ?? 'Failed to start checkout') }
-      return r.json() as Promise<{ url: string; transactionId?: string; provider?: string }>
+      return r.json() as Promise<CheckoutResult>
     },
     getBillingPortal: async (): Promise<string> => {
       const r = await authFetch(`${API}/billing/portal`, { method: 'POST' })

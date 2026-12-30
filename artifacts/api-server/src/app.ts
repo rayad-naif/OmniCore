@@ -831,6 +831,17 @@ async function provisionTenantFromPaddleEvent(
     }
     if (!tenantId) return;
 
+    // An older subscription ending must not close the one in use.
+    const { rows: current } = await pool.query(
+      `SELECT paddle_subscription_id FROM tenants WHERE id = $1`,
+      [tenantId],
+    );
+    const inUse = current[0]?.paddle_subscription_id;
+    if (inUse && inUse !== subId) {
+      logger.info({ tenantId, subId }, 'paddle_old_subscription_ended');
+      return;
+    }
+
     await pool.query(
       `UPDATE tenants SET
          paddle_subscription_id = NULL,

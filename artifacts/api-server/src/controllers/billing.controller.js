@@ -29,6 +29,7 @@
 const { pool } = require('../lib/db');
 const logger = require('../utils/logger');
 const billingProvider = require('../lib/billingProvider');
+const { changePlan } = require('../lib/planChange');
 const plansRepo = require('../lib/plansRepo');
 const { publicAppUrl } = require('../lib/env');
 const { emailInUse, isReservedEmail } = require('../lib/accounts');
@@ -148,8 +149,9 @@ async function getPlans(req, res) {
  * Creates a checkout session for the authenticated agent's tenant.
  * Routes to Stripe or Paddle depending on BILLING_PROVIDER and whether
  * the tenant already has a provider record.
- * Body: { plan: 'starter' | 'growth' }
- * Returns: { url, provider }
+ * Body: { plan, confirm? }
+ * Returns: { url, provider } for a new subscription. With a subscription:
+ * { preview } first, then { changed: true } once sent with confirm: true.
  */
 async function createCheckout(req, res) {
   const tenantId = req.agent?.tenantId;
@@ -172,11 +174,29 @@ async function createCheckout(req, res) {
   const paddlePriceId = await plansRepo.ensurePaddlePriceId(plan);
 
   const { rows } = await pool.query(
-    'SELECT id, company_name, stripe_customer_id, paddle_customer_id FROM tenants WHERE id = $1',
+    'SELECT id, company_name, stripe_customer_id, paddle_customer_id, paddle_subscription_id FROM tenants WHERE id = $1',
     [tenantId],
   );
   const tenant = rows[0];
   if (!tenant) return res.status(404).json({ error: 'Tenant not found' });
+
+  // Already subscribed: change that subscription instead of adding a second.
+  if (tenant.paddle_subscription_id) {
+    if (!paddlePriceId)
+      return res.status(503).json({
+        error: 'This plan is not ready to buy yet. Please contact us.',
+      });
+    const change = await changePlan({
+      subscriptionId: tenant.paddle_subscription_id,
+      priceId: paddlePriceId,
+      confirm: req.body?.confirm === true,
+    });
+    if (change) {
+      if (change.changed)
+        req.log.info({ tenantId, plan }, 'subscription_plan_changed');
+      return res.json(change);
+    }
+  }
 
   const base = appBaseUrl(req);
   const result = await billingProvider.createTenantCheckoutUrl({
