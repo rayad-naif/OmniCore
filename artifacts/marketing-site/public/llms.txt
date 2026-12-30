@@ -6,7 +6,7 @@
 
 - [Home](https://omnicore.ironix.dev/): Overview of the all-in-one platform — every customer channel in one AI inbox, plus CRM, automation, marketing, booking, sales and payments.
 - [Features](https://omnicore.ironix.dev/features): All 16 tools, grouped into talking to customers, winning business and running the business.
-- [Pricing](https://omnicore.ironix.dev/pricing): Plans and pricing. Starter $29/month, Growth $79/month, and a custom Enterprise plan. All plans include a 14-day free trial; taxes are calculated at checkout.
+- [Pricing](https://omnicore.ironix.dev/pricing): Plans and pricing. All-in-one plans: Starter $49/month, Growth $99/month, Agency $297/month. Single-product plans: Inbox $29, Inbox with AI $59, CRM & Marketing $39, Point of Sale $29, Communities & Courses $29, Invoices & Payments $19. All plans include a 14-day free trial; taxes are calculated at checkout.
 - [Help Center](https://omnicore.ironix.dev/help): Setup guides for the omnichannel helpdesk, live chat widget, email integration, and AI bot deflection.
 - [Contact](https://omnicore.ironix.dev/contact): Reach the sales and support team, book a setup call, or ask about Enterprise plans.
 

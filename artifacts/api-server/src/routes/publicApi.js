@@ -35,6 +35,12 @@
 const crypto = require('crypto');
 const express = require('express');
 const { pool } = require('../lib/db');
+const {
+  modulesForPath,
+  allows,
+  getTenantModules,
+  refuse,
+} = require('../lib/modules');
 const { ensureIntegrationsSchema } = require('../lib/integrations/schema');
 
 const router = express.Router();
@@ -122,6 +128,9 @@ router.use(
       scopes: key.scopes,
       company: key.company_name,
     };
+    const product = modulesForPath(`/v1${req.path}`);
+    if (product && !allows(await getTenantModules(key.tenant_id), product))
+      return refuse(res);
     pool
       .query(
         `UPDATE api_keys SET last_used_at = NOW(), last_used_ip = $2 WHERE id = $1`,

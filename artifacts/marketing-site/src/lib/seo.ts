@@ -7,7 +7,7 @@
 //   2. Client runtime (`applyMeta`) — keeps the document head in sync as the SPA
 //      navigates between routes so Google's render pass and the browser tab match.
 
-import { PLANS, TRIAL_DAYS } from './plans';
+import { PLANS, PRODUCT_PLANS, TRIAL_DAYS } from './plans';
 
 export const SITE_URL = 'https://omnicore.ironix.dev';
 export const SITE_NAME = 'Atelier OmniCore';
@@ -90,7 +90,7 @@ const PRICING_JSON_LD = {
   mainEntity: {
     '@type': 'ItemList',
     name: 'OmniCore Subscription Plans',
-    itemListElement: PLANS.map((plan, i) => {
+    itemListElement: [...PLANS, ...PRODUCT_PLANS].map((plan, i) => {
       const price = plan.monthlyUsd.toFixed(2);
       return {
         '@type': 'ListItem',

@@ -192,6 +192,11 @@ export function BillingSection({ api }: { api: BillingApi }) {
   };
 
   const currentPlan = (sub?.plan || 'free').toLowerCase();
+  // All-in-one plans first, then the plans for one product.
+  const sortedPlans = [
+    ...plans.filter((p) => !p.modules),
+    ...plans.filter((p) => p.modules),
+  ];
 
   return (
     <div className="flex-1 overflow-auto p-6 bg-slate-50">
@@ -221,7 +226,7 @@ export function BillingSection({ api }: { api: BillingApi }) {
               Current Plan
             </p>
             <p className="text-lg font-semibold text-slate-900 capitalize">
-              {currentPlan}
+              {plans.find((p) => p.plan === currentPlan)?.name ?? currentPlan}
             </p>
             <p className="text-xs text-slate-500 mt-0.5">
               Status: <span className="capitalize">{sub?.status ?? '—'}</span>
@@ -258,7 +263,7 @@ export function BillingSection({ api }: { api: BillingApi }) {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {plans.map((p) => {
+            {sortedPlans.map((p) => {
               const isCurrent = currentPlan === p.plan;
               return (
                 <div
@@ -268,6 +273,9 @@ export function BillingSection({ api }: { api: BillingApi }) {
                   <h3 className="text-sm font-semibold text-slate-900">
                     {p.name}
                   </h3>
+                  <p className="text-[11px] text-slate-500">
+                    {p.modules ? 'One product' : 'All-in-one'}
+                  </p>
                   <p className="mt-2">
                     <span className="text-2xl font-bold text-slate-900">
                       {fmtMoney(p.amount, p.currency)}
@@ -335,16 +343,17 @@ export function BillingSection({ api }: { api: BillingApi }) {
                           team members
                         </li>
                       )}
-                      {p.limits?.conversation_limit != null && (
-                        <li className="flex items-center gap-1.5 text-xs text-slate-600">
-                          <CheckCircle2
-                            size={12}
-                            className="text-emerald-500 shrink-0"
-                          />{' '}
-                          {p.limits.conversation_limit.toLocaleString()}{' '}
-                          conversations/mo
-                        </li>
-                      )}
+                      {p.limits?.conversation_limit != null &&
+                        (!p.modules || p.modules.includes('inbox')) && (
+                          <li className="flex items-center gap-1.5 text-xs text-slate-600">
+                            <CheckCircle2
+                              size={12}
+                              className="text-emerald-500 shrink-0"
+                            />{' '}
+                            {p.limits.conversation_limit.toLocaleString()}{' '}
+                            conversations/mo
+                          </li>
+                        )}
                     </ul>
                   )}
                   <div className="flex-1" />
@@ -361,7 +370,7 @@ export function BillingSection({ api }: { api: BillingApi }) {
                         Redirecting…
                       </>
                     ) : (
-                      `Upgrade to ${p.name}`
+                      `Choose ${p.name}`
                     )}
                   </button>
                 </div>

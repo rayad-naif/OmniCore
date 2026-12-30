@@ -44,3 +44,21 @@ describe('navigation', () => {
     );
   });
 });
+
+describe('single-product plans', () => {
+  const keys = (modules: string[] | null) =>
+    visibleGroups({ can: () => true, modules }).flatMap((g) =>
+      g.items.map((i) => i.key),
+    );
+
+  it('show the product and the pages every workspace has', () => {
+    const pos = keys(['pos']);
+    expect(pos).toEqual(expect.arrayContaining(['pos', 'contacts', 'billing']));
+    expect(pos).not.toContain('conversations');
+    expect(pos).not.toContain('crm');
+  });
+
+  it('show everything when the plan has no list', () => {
+    expect(keys(null)).toEqual(expect.arrayContaining(['pos', 'crm', 'voice']));
+  });
+});

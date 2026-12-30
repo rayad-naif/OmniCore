@@ -25,6 +25,7 @@
 const { pool } = require('./db');
 const logger = require('../utils/logger');
 const paddle = require('./paddleClient');
+const { normalizeModules } = require('./modules');
 
 const TRIAL_DAYS = 14;
 
@@ -38,13 +39,25 @@ const DEFAULT_PLANS = [
   { slug: 'agency', name: 'OmniCore Agency', description: 'For agencies that sell OmniCore under their own brand.', cents: 29700, order: 3, ai: true, smtp: true, payments: true, brands: 10, agents: 999, conversations: 2000, workspaces: 10 },
 ];
 
+// Plans that open one product (see lib/modules.js), sold next to the
+// all-in-one plans. The marketing site shows them from PRODUCT_PLANS.
+// prettier-ignore
+const PRODUCT_PLANS = [
+  { slug: 'inbox', name: 'OmniCore Inbox', description: 'Website chat, email, SMS, WhatsApp and social messages in one inbox.', cents: 2900, order: 10, modules: ['inbox'], ai: false, smtp: false, payments: false, brands: 1, agents: 3, conversations: 500, workspaces: 0 },
+  { slug: 'inbox_ai', name: 'OmniCore Inbox with AI', description: 'The inbox, with AI that answers from your help articles.', cents: 5900, order: 11, modules: ['inbox'], ai: true, smtp: true, payments: false, brands: 1, agents: 5, conversations: 1000, workspaces: 0 },
+  { slug: 'crm', name: 'OmniCore CRM & Marketing', description: 'Pipelines, workflows, campaigns, sites and booking pages.', cents: 3900, order: 12, modules: ['crm'], ai: false, smtp: true, payments: false, brands: 1, agents: 3, conversations: 500, workspaces: 0 },
+  { slug: 'pos', name: 'OmniCore Point of Sale', description: 'Till, stock, suppliers and sales reports.', cents: 2900, order: 13, modules: ['pos'], ai: false, smtp: false, payments: false, brands: 1, agents: 5, conversations: 500, workspaces: 0 },
+  { slug: 'communities', name: 'OmniCore Communities & Courses', description: 'Member groups, courses and lessons.', cents: 2900, order: 14, modules: ['communities'], ai: false, smtp: false, payments: false, brands: 1, agents: 3, conversations: 500, workspaces: 0 },
+  { slug: 'payments', name: 'OmniCore Invoices & Payments', description: 'Send invoices and get paid through your own payment account.', cents: 1900, order: 15, modules: ['payments'], ai: false, smtp: false, payments: true, brands: 1, agents: 3, conversations: 500, workspaces: 0 },
+];
+
 function insertDefaultPlan(p) {
   return pool.query(
     `INSERT INTO billing_plans
        (slug, name, description, amount_cents, is_free, self_serve, sort_order,
         ai_feature_enabled, smtp_feature_enabled, payments_feature_enabled,
-        max_brands_allowed, max_agents_allowed, conversation_limit, max_workspaces)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+        max_brands_allowed, max_agents_allowed, conversation_limit, max_workspaces, modules)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
      ON CONFLICT (slug) DO NOTHING`,
     [
       p.slug,
@@ -61,6 +74,7 @@ function insertDefaultPlan(p) {
       p.agents,
       p.conversations,
       p.workspaces,
+      p.modules || null,
     ],
   );
 }
@@ -112,8 +126,14 @@ function ensureSchema() {
         WHERE table_schema = current_schema()
           AND table_name = 'billing_plans' AND column_name = 'max_workspaces'`,
     );
+    const { rows: modulesCol } = await pool.query(
+      `SELECT 1 FROM information_schema.columns
+        WHERE table_schema = current_schema()
+          AND table_name = 'billing_plans' AND column_name = 'modules'`,
+    );
     await pool.query(
-      `ALTER TABLE billing_plans ADD COLUMN IF NOT EXISTS max_workspaces INTEGER NOT NULL DEFAULT 0`,
+      `ALTER TABLE billing_plans ADD COLUMN IF NOT EXISTS max_workspaces INTEGER NOT NULL DEFAULT 0;
+       ALTER TABLE billing_plans ADD COLUMN IF NOT EXISTS modules TEXT[]`,
     );
     const { rows } = await pool.query(
       'SELECT COUNT(*)::int AS n FROM billing_plans',
@@ -139,6 +159,10 @@ function ensureSchema() {
         );
       }
       logger.info('billing_plans_moved_to_2027');
+    }
+    // Added once, so a plan the super admin deletes does not come back.
+    if (!modulesCol[0]) {
+      for (const p of PRODUCT_PLANS) await insertDefaultPlan(p);
     }
   })().catch((err) => {
     _ready = null; // allow retry on next call
@@ -167,6 +191,8 @@ function shape(r) {
     paddle_product_id: r.paddle_product_id,
     paddle_price_id: r.paddle_price_id,
     paddle_synced: !!r.paddle_price_id,
+    // Products this plan opens; null = all of them.
+    modules: r.modules || null,
     features: {
       ai_feature_enabled: r.ai_feature_enabled,
       smtp_feature_enabled: r.smtp_feature_enabled,
@@ -353,8 +379,8 @@ async function createPlan(body) {
        (slug, name, description, amount_cents, currency, is_free, self_serve, sort_order,
         trial_days, ai_feature_enabled, smtp_feature_enabled,
         max_brands_allowed, max_agents_allowed, conversation_limit, hrms_feature_enabled,
-        payments_feature_enabled, stores_feature_enabled, max_stores, max_workspaces)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
+        payments_feature_enabled, stores_feature_enabled, max_stores, max_workspaces, modules)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
      RETURNING *`,
     [
       slug,
@@ -376,6 +402,7 @@ async function createPlan(body) {
       !!body.stores_feature_enabled,
       Math.max(0, normInt(body.max_stores) ?? 1),
       normInt(body.max_workspaces) ?? 0,
+      normalizeModules(body.modules),
     ],
   );
 
@@ -423,6 +450,7 @@ async function updatePlan(id, body) {
     next.max_stores = Math.max(0, normInt(body.max_stores) ?? 1);
   if (body.max_workspaces !== undefined)
     next.max_workspaces = normInt(body.max_workspaces) ?? 0;
+  if (body.modules !== undefined) next.modules = normalizeModules(body.modules);
   if (body.max_brands_allowed !== undefined)
     next.max_brands_allowed = normInt(body.max_brands_allowed);
   if (body.max_agents_allowed !== undefined)
@@ -444,6 +472,7 @@ async function updatePlan(id, body) {
        max_brands_allowed = $11, max_agents_allowed = $12, conversation_limit = $13,
        hrms_feature_enabled = $15, payments_feature_enabled = $16,
        stores_feature_enabled = $17, max_stores = $18, max_workspaces = $19,
+       modules = $20,
        updated_at = NOW()
      WHERE id = $14 RETURNING *`,
     [
@@ -466,6 +495,7 @@ async function updatePlan(id, body) {
       Boolean(next.stores_feature_enabled),
       next.max_stores ?? 1,
       next.max_workspaces ?? 0,
+      next.modules || null,
     ],
   );
 
@@ -534,6 +564,7 @@ async function deletePlan(id) {
 
 module.exports = {
   DEFAULT_PLANS,
+  PRODUCT_PLANS,
   ensureSchema,
   listPlans,
   listSelfServePlans,

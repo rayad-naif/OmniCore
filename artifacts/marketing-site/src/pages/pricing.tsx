@@ -6,7 +6,7 @@ import {
   availability,
   includedTools,
 } from '@/lib/products';
-import { PLANS, TRIAL_DAYS } from '@/lib/plans';
+import { PLANS, PRODUCT_PLANS, TRIAL_DAYS } from '@/lib/plans';
 
 const PRICING_FAQ = [
   {
@@ -15,7 +15,11 @@ const PRICING_FAQ = [
   },
   {
     q: 'Which tools come with each plan?',
-    a: 'Every plan includes the omnichannel inbox, team chat, CRM, workflows, campaigns, sites & funnels, Facebook & Instagram, calendars, point of sale, communities and reports. The AI assistant and AI call center start on Growth. Agency also includes invoices & payments. HR, online stores and, on the other plans, invoices & payments are add-ons.',
+    a: 'Every all-in-one plan (Starter, Growth and Agency) includes the omnichannel inbox, team chat, CRM, workflows, campaigns, sites & funnels, Facebook & Instagram, calendars, point of sale, communities and reports. The AI assistant and AI call center start on Growth. Agency also includes invoices & payments. HR, online stores and, on the other plans, invoices & payments are add-ons.',
+  },
+  {
+    q: 'Can I buy just one product?',
+    a: 'Yes. Each single-product plan opens that product, plus contacts, team chat and your team settings. Each workspace has one plan, so if you need two or more products, an all-in-one plan usually fits better.',
   },
   {
     q: 'What do AI phone calls cost?',
@@ -73,8 +77,8 @@ function ToolTable() {
         Every tool, by plan
       </h2>
       <p className="mx-auto mt-3 max-w-2xl text-center text-slate-600">
-        Most tools come with every plan. AI features start on Growth. HR,
-        invoices &amp; payments and online stores can be added to any plan.
+        Most tools come with every all-in-one plan. AI features start on Growth.
+        HR, invoices &amp; payments and online stores can be added.
       </p>
       <div className="mt-8 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
         <table className="w-full min-w-[560px] text-sm">
@@ -131,6 +135,54 @@ function ToolTable() {
         Add-ons are switched on for your workspace on request. Contact us for
         add-on pricing.
       </p>
+    </div>
+  );
+}
+
+function ProductPlans() {
+  return (
+    <div className="container mx-auto mt-20 max-w-6xl px-4 md:px-8">
+      <h2 className="text-center text-3xl font-extrabold text-slate-900">
+        Only need one product?
+      </h2>
+      <p className="mx-auto mt-3 max-w-2xl text-center text-slate-600">
+        Buy it on its own, with the same {TRIAL_DAYS}-day free trial. Move to an
+        all-in-one plan when you need more.
+      </p>
+      <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {PRODUCT_PLANS.map((plan) => (
+          <div
+            key={plan.slug}
+            className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6"
+          >
+            <h3 className="text-lg font-bold text-slate-900">{plan.name}</h3>
+            <p className="mt-1 text-sm text-slate-500">{plan.description}</p>
+            <p className="mt-4 flex items-baseline gap-1">
+              <span className="text-3xl font-extrabold text-slate-900">
+                ${plan.monthlyUsd}
+              </span>
+              <span className="text-sm text-slate-500">/mo per workspace</span>
+            </p>
+            <ul className="mt-4 flex-1 space-y-2">
+              {plan.features.map((feature) => (
+                <li
+                  key={feature}
+                  className="flex items-start gap-2 text-sm text-slate-700"
+                >
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#B8892F]" />
+                  <span>{feature}</span>
+                </li>
+              ))}
+            </ul>
+            <Link
+              href={`/checkout?plan=${plan.slug}`}
+              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-900 transition hover:border-slate-900"
+            >
+              Start free trial <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -245,6 +297,7 @@ export default function Pricing() {
             </div>
           ))}
         </div>
+        <ProductPlans />
         <ToolTable />
         <p className="mx-auto mt-10 max-w-2xl px-4 text-center text-xs text-slate-500">
           All plans automatically renew monthly at the rate shown above until

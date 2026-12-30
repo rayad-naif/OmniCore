@@ -406,6 +406,8 @@ OmniCore ships with **Paddle Billing** pre-integrated.
 | **Growth**  | $99/mo  | Unlimited team members, 10 brands, 2,000 conversations, AI                      |
 | **Agency**  | $297/mo | Everything in Growth, white label, 10 client workspaces, invoicing and payments |
 
+Plans for one product, sold on the same pricing page: Inbox $29, Inbox with AI $59, CRM & Marketing $39, Point of Sale $29, Communities & Courses $29, Invoices & Payments $19. In **Super Admin → Billing**, the products ticked on a plan are the only ones it opens; no ticks means all of them. The AI call center, HR and online stores can be sold the same way once they are ready.
+
 ### Webhook endpoint
 
 Register in Paddle dashboard → Developer → Notifications:
