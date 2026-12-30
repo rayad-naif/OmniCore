@@ -41,9 +41,9 @@ export default function Contact() {
       const body = encodeURIComponent(
         `Name: ${name}\nEmail: ${email}${company ? `\nCompany: ${company}` : ""}\n\n${message}`
       );
-      window.location.href = `mailto:atelier@irofficial.com?subject=${subject}&body=${body}`;
+      window.location.href = `mailto:malikrayad110@gmail.com?subject=${subject}&body=${body}`;
       toast("Please send it from your email app", {
-        description: "We've filled the message in for you. You can also write to atelier@irofficial.com.",
+        description: "We've filled the message in for you. You can also write to malikrayad110@gmail.com.",
       });
     } finally {
       setIsSubmitting(false);
@@ -92,7 +92,7 @@ export default function Contact() {
                     </div>
                     <div>
                       <h4 className="font-medium text-sm mb-1">General Enquiries</h4>
-                      <a href="mailto:atelier@irofficial.com" className="text-muted-foreground hover:text-[#B8892F] transition-colors block">atelier@irofficial.com</a>
+                      <a href="mailto:malikrayad110@gmail.com" className="text-muted-foreground hover:text-[#B8892F] transition-colors block">malikrayad110@gmail.com</a>
                     </div>
                   </div>
                   

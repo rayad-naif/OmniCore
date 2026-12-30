@@ -47,7 +47,7 @@ const ORGANIZATION = {
     '@type': 'ContactPoint',
     contactType: 'customer support',
     telephone: '+923294816780',
-    email: 'atelier@irofficial.com',
+    email: 'malikrayad110@gmail.com',
   },
 };
 
