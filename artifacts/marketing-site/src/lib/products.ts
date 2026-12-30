@@ -1,6 +1,7 @@
 // One list of everything OmniCore does, used by the menu, the home page, the
 // features page and the footer so they never disagree.
 
+import type { PlanSlug } from './plans';
 import type { LucideIcon } from 'lucide-react';
 import {
   BarChart3,
@@ -276,15 +277,16 @@ export const CHANNELS = [
 
 /**
  * What each plan includes, matching the app's per-plan switches: AI (assistant
- * and call center) needs Growth or Enterprise; HR, invoices & payments and online
- * stores are switched on per plan by the platform admin, so they're add-ons.
+ * and call center) needs Growth or Agency. Agency also includes invoices &
+ * payments, to bill its clients. HR, invoices & payments and online stores are
+ * switched on by the platform admin elsewhere, so they're add-ons.
  */
-export type PlanSlug = 'starter' | 'growth' | 'enterprise';
 export type Availability = 'included' | 'not' | 'addon';
 const AI_ONLY = new Set(['ai', 'voice']);
 const ADDONS = new Set(['hr', 'payments', 'stores']);
 
 export function availability(productId: string, plan: PlanSlug): Availability {
+  if (productId === 'payments' && plan === 'agency') return 'included';
   if (ADDONS.has(productId)) return 'addon';
   if (AI_ONLY.has(productId)) return plan === 'starter' ? 'not' : 'included';
   return 'included';

@@ -5,86 +5,8 @@ import {
   PRODUCT_GROUPS,
   availability,
   includedTools,
-  type PlanSlug,
 } from '@/lib/products';
-
-const TRIAL_DAYS = 14;
-
-const plans = [
-  {
-    slug: 'starter',
-    name: 'Starter',
-    tagline: 'OmniCore Starter',
-    description: 'Perfect for small teams getting started with modern support.',
-    monthlyUsd: 29,
-    billing: 'per workspace / month, billed monthly',
-    trialNote: `${TRIAL_DAYS}-day free trial, then $29/month. Cancel anytime.`,
-    features: [
-      'Up to 3 agents',
-      '1 brand / inbox',
-      'Live Chat Widget',
-      'Email Integration (1 inbox)',
-      'Basic Reporting',
-      '7-day conversation history',
-      '500 conversations / month',
-    ],
-    missing: [
-      'AI Bot Deflection',
-      'Multi-brand Workspace',
-      'Custom Branding',
-      'API Access',
-      'SMTP / Custom Email Domain',
-    ],
-    cta: `Start ${TRIAL_DAYS}-Day Free Trial`,
-    popular: false,
-  },
-  {
-    slug: 'growth',
-    name: 'Growth',
-    tagline: 'OmniCore Growth',
-    description: 'For scaling teams that need AI and powerful automations.',
-    monthlyUsd: 79,
-    billing: 'per workspace / month, billed monthly',
-    trialNote: `${TRIAL_DAYS}-day free trial, then $79/month. Cancel anytime.`,
-    features: [
-      'Unlimited agents',
-      'Up to 10 brands',
-      'Live Chat Widget',
-      { label: 'Email Integration (multiple inboxes per brand)', soon: true },
-      'AI Bot Deflection (10k msgs/mo)',
-      'Advanced Reporting',
-      'Unlimited conversation history',
-      '10,000 conversations / month',
-      { label: 'Custom Branding', soon: true },
-      'SMTP / Custom Email Domain',
-    ],
-    missing: ['Multi-tenant Workspace', 'Dedicated Success Manager'],
-    cta: `Start ${TRIAL_DAYS}-Day Free Trial`,
-    popular: true,
-  },
-  {
-    slug: 'enterprise',
-    name: 'Enterprise',
-    tagline: 'OmniCore Enterprise',
-    description:
-      'Multi-tenant architecture and robust controls for large orgs.',
-    monthlyUsd: null,
-    billing: 'custom contract, billed annually',
-    trialNote: null,
-    features: [
-      'Everything in Growth',
-      { label: 'Multi-tenant Workspace', soon: true },
-      'Unlimited AI Bot limits',
-      { label: 'API Access & Webhooks', soon: true },
-      { label: 'SSO & Advanced RBAC', soon: true },
-      'Dedicated Success Manager',
-      'Custom Contract & SLA',
-    ],
-    missing: [],
-    cta: 'Contact Sales',
-    popular: false,
-  },
-];
+import { PLANS, TRIAL_DAYS } from '@/lib/plans';
 
 const PRICING_FAQ = [
   {
@@ -93,7 +15,15 @@ const PRICING_FAQ = [
   },
   {
     q: 'Which tools come with each plan?',
-    a: 'Every plan includes the omnichannel inbox, team chat, CRM, workflows, campaigns, sites & funnels, Facebook & Instagram, calendars, point of sale, communities and reports. The AI assistant and AI call center start on Growth. HR, invoices & payments and online stores are add-ons for any plan.',
+    a: 'Every plan includes the omnichannel inbox, team chat, CRM, workflows, campaigns, sites & funnels, Facebook & Instagram, calendars, point of sale, communities and reports. The AI assistant and AI call center start on Growth. Agency also includes invoices & payments. HR, online stores and, on the other plans, invoices & payments are add-ons.',
+  },
+  {
+    q: 'What do AI phone calls cost?',
+    a: 'You connect your own Twilio and Vapi accounts and pay them directly for call minutes and phone numbers. OmniCore adds no charge per minute.',
+  },
+  {
+    q: 'What happens at the monthly conversation limit?',
+    a: 'Customers can still write to you and nothing is lost. New website chats go to your team instead of the AI until next month or an upgrade.',
   },
   {
     q: 'Can I switch plans?',
@@ -115,12 +45,6 @@ const PRICING_FAQ = [
     q: 'How do taxes work?',
     a: 'Applicable taxes are calculated based on your billing address and shown clearly before you confirm payment at checkout.',
   },
-];
-
-const PLAN_COLUMNS: { slug: PlanSlug; name: string }[] = [
-  { slug: 'starter', name: 'Starter' },
-  { slug: 'growth', name: 'Growth' },
-  { slug: 'enterprise', name: 'Enterprise' },
 ];
 
 function Cell({ value }: { value: ReturnType<typeof availability> }) {
@@ -149,7 +73,7 @@ function ToolTable() {
         Every tool, by plan
       </h2>
       <p className="mx-auto mt-3 max-w-2xl text-center text-slate-600">
-        Most tools come with every plan. AI features start on Growth, and HR,
+        Most tools come with every plan. AI features start on Growth. HR,
         invoices &amp; payments and online stores can be added to any plan.
       </p>
       <div className="mt-8 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
@@ -162,7 +86,7 @@ function ToolTable() {
               >
                 Tool
               </th>
-              {PLAN_COLUMNS.map((c) => (
+              {PLANS.map((c) => (
                 <th
                   key={c.slug}
                   scope="col"
@@ -192,7 +116,7 @@ function ToolTable() {
                   >
                     {p.name}
                   </th>
-                  {PLAN_COLUMNS.map((c) => (
+                  {PLANS.map((c) => (
                     <td key={c.slug} className="px-3 py-3 text-center">
                       <Cell value={availability(p.id, c.slug)} />
                     </td>
@@ -239,7 +163,7 @@ export default function Pricing() {
 
       <section className="relative -mt-32 pb-16">
         <div className="container mx-auto grid max-w-6xl gap-6 px-4 md:grid-cols-3 md:px-8">
-          {plans.map((plan) => (
+          {PLANS.map((plan) => (
             <div
               key={plan.slug}
               className={`relative flex flex-col rounded-3xl border bg-white p-8 ${plan.popular ? 'border-[#B8892F] shadow-2xl shadow-amber-900/10 ring-1 ring-[#B8892F]' : 'border-slate-200 shadow-lg shadow-slate-900/5'}`}
@@ -259,66 +183,38 @@ export default function Pricing() {
                 {plan.description}
               </p>
               <div className="mt-6">
-                {plan.monthlyUsd !== null ? (
-                  <>
-                    <p className="flex items-baseline gap-1">
-                      <span className="font-serif text-5xl font-extrabold text-slate-900">
-                        ${plan.monthlyUsd}
-                      </span>
-                      <span className="text-slate-500">/mo</span>
-                    </p>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {plan.billing}
-                    </p>
-                    {plan.trialNote && (
-                      <p className="mt-1 text-xs italic text-slate-500">
-                        {plan.trialNote}
-                      </p>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <p className="font-serif text-5xl font-extrabold text-slate-900">
-                      Custom
-                    </p>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {plan.billing}
-                    </p>
-                  </>
-                )}
+                <p className="flex items-baseline gap-1">
+                  <span className="font-serif text-5xl font-extrabold text-slate-900">
+                    ${plan.monthlyUsd}
+                  </span>
+                  <span className="text-slate-500">/mo</span>
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  {plan.slug === 'agency' ? 'per agency' : 'per workspace'} /
+                  month, billed monthly
+                </p>
+                <p className="mt-1 text-xs italic text-slate-500">
+                  {TRIAL_DAYS}-day free trial, then ${plan.monthlyUsd}/month.
+                  Cancel anytime.
+                </p>
               </div>
               <Link
-                href={
-                  plan.slug !== 'enterprise'
-                    ? `/checkout?plan=${plan.slug}`
-                    : '/contact'
-                }
+                href={`/checkout?plan=${plan.slug}`}
                 className={`mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition ${plan.popular ? 'bg-gradient-to-b from-[#e2bf6c] to-[#b8892f] text-[#0b1020] hover:brightness-105' : 'border border-slate-300 text-slate-900 hover:border-slate-900'}`}
               >
-                {plan.cta} <ArrowRight className="h-4 w-4" />
+                Start {TRIAL_DAYS}-Day Free Trial{' '}
+                <ArrowRight className="h-4 w-4" />
               </Link>
               <ul className="mt-8 flex-1 space-y-3 border-t border-slate-100 pt-6">
-                {plan.features.map((feature) => {
-                  const label =
-                    typeof feature === 'string' ? feature : feature.label;
-                  const soon = typeof feature !== 'string' && feature.soon;
-                  return (
-                    <li
-                      key={label}
-                      className="flex items-start gap-3 text-sm text-slate-700"
-                    >
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#B8892F]" />
-                      <span>
-                        {label}
-                        {soon && (
-                          <span className="ml-2 inline-block rounded-full bg-amber-50 px-2 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wider text-[#9A7426]">
-                            Soon
-                          </span>
-                        )}
-                      </span>
-                    </li>
-                  );
-                })}
+                {plan.features.map((feature) => (
+                  <li
+                    key={feature}
+                    className="flex items-start gap-3 text-sm text-slate-700"
+                  >
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#B8892F]" />
+                    <span>{feature}</span>
+                  </li>
+                ))}
                 {plan.missing.map((feature) => (
                   <li
                     key={feature}
@@ -331,16 +227,19 @@ export default function Pricing() {
               </ul>
               <div className="mt-6 rounded-2xl bg-slate-50 p-4">
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  {includedTools(plan.slug as PlanSlug).length} of{' '}
-                  {ALL_PRODUCTS.length} tools included
+                  {includedTools(plan.slug).length} of {ALL_PRODUCTS.length}{' '}
+                  tools included
                 </p>
                 <p className="mt-2 text-sm leading-relaxed text-slate-700">
-                  {includedTools(plan.slug as PlanSlug)
+                  {includedTools(plan.slug)
                     .map((t) => t.name)
                     .join(' · ')}
                 </p>
                 <p className="mt-2 text-xs text-slate-500">
-                  Add-ons: HR, Invoices &amp; payments, Online stores
+                  Add-ons:{' '}
+                  {plan.slug === 'agency'
+                    ? 'HR, Online stores'
+                    : 'HR, Invoices & payments, Online stores'}
                 </p>
               </div>
             </div>
@@ -392,11 +291,10 @@ export default function Pricing() {
         <div className="container relative mx-auto max-w-4xl overflow-hidden rounded-3xl bg-[#0b1020] px-6 py-14 text-center text-white md:px-16">
           <div className="oc-glow absolute inset-0" />
           <div className="relative">
-            <h2 className="text-3xl font-extrabold">Need a custom setup?</h2>
+            <h2 className="text-3xl font-extrabold">Need more than this?</h2>
             <p className="mx-auto mt-3 max-w-xl text-slate-300">
-              Our Enterprise plan is tailored for large organisations with
-              complex multi-tenant requirements. Custom pricing, custom SLA,
-              dedicated support.
+              More client workspaces, higher limits or help moving from another
+              tool: tell us what you need and we will send you a price.
             </p>
             <Link
               href="/contact"

@@ -384,7 +384,7 @@ const INDUSTRIES = [
   {
     icon: Sparkles,
     name: 'Agencies & consultants',
-    text: 'Pipelines per client, funnels and landing pages, automated follow-ups and invoices.',
+    text: 'Sell OmniCore under your own brand and domain, with a separate workspace for each client.',
   },
   {
     icon: GraduationCap,

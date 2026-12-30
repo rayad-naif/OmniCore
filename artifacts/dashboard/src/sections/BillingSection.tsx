@@ -257,7 +257,7 @@ export function BillingSection({ api }: { api: BillingApi }) {
             <RefreshCw size={12} className="animate-spin" /> Loading plans…
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {plans.map((p) => {
               const isCurrent = currentPlan === p.plan;
               return (
@@ -301,13 +301,26 @@ export function BillingSection({ api }: { api: BillingApi }) {
                           Custom SMTP / email
                         </li>
                       )}
+                      {!!p.limits?.max_workspaces && (
+                        <li className="flex items-center gap-1.5 text-xs text-slate-600">
+                          <CheckCircle2
+                            size={12}
+                            className="text-emerald-500 shrink-0"
+                          />{' '}
+                          {p.limits.max_workspaces} client workspaces, your
+                          brand
+                        </li>
+                      )}
                       {p.limits?.max_brands_allowed != null && (
                         <li className="flex items-center gap-1.5 text-xs text-slate-600">
                           <CheckCircle2
                             size={12}
                             className="text-emerald-500 shrink-0"
                           />{' '}
-                          {p.limits.max_brands_allowed} brands
+                          {p.limits.max_brands_allowed}{' '}
+                          {p.limits.max_brands_allowed === 1
+                            ? 'brand'
+                            : 'brands'}
                         </li>
                       )}
                       {p.limits?.max_agents_allowed != null && (
@@ -316,7 +329,10 @@ export function BillingSection({ api }: { api: BillingApi }) {
                             size={12}
                             className="text-emerald-500 shrink-0"
                           />{' '}
-                          {p.limits.max_agents_allowed} agents
+                          {p.limits.max_agents_allowed >= UNLIMITED_FROM
+                            ? 'Unlimited'
+                            : p.limits.max_agents_allowed}{' '}
+                          team members
                         </li>
                       )}
                       {p.limits?.conversation_limit != null && (
@@ -325,7 +341,8 @@ export function BillingSection({ api }: { api: BillingApi }) {
                             size={12}
                             className="text-emerald-500 shrink-0"
                           />{' '}
-                          {p.limits.conversation_limit} conversations/mo
+                          {p.limits.conversation_limit.toLocaleString()}{' '}
+                          conversations/mo
                         </li>
                       )}
                     </ul>
@@ -354,7 +371,7 @@ export function BillingSection({ api }: { api: BillingApi }) {
             {/* Enterprise — manual request only */}
             <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col">
               <h3 className="text-sm font-semibold text-slate-900">
-                Enterprise
+                Need more?
               </h3>
               <p className="mt-2">
                 <span className="text-2xl font-bold text-slate-900">
@@ -362,7 +379,7 @@ export function BillingSection({ api }: { api: BillingApi }) {
                 </span>
               </p>
               <p className="text-xs text-slate-500 mt-2 leading-relaxed">
-                Dedicated support, custom limits, SSO and SLA. Talk to our team.
+                More client workspaces or higher limits. Tell us what you need.
               </p>
               <div className="flex-1" />
               <button
@@ -373,9 +390,7 @@ export function BillingSection({ api }: { api: BillingApi }) {
                 disabled={currentPlan === 'enterprise'}
                 className="mt-4 px-4 py-2 border border-slate-300 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-50 disabled:opacity-50"
               >
-                {currentPlan === 'enterprise'
-                  ? 'Current Plan'
-                  : 'Request Upgrade'}
+                {currentPlan === 'enterprise' ? 'Current Plan' : 'Contact us'}
               </button>
             </div>
           </div>
@@ -413,7 +428,7 @@ export function BillingSection({ api }: { api: BillingApi }) {
               ) : (
                 <>
                   <h3 className="text-sm font-semibold text-slate-900 mb-4">
-                    Request Enterprise Plan
+                    Request a custom plan
                   </h3>
                   <form onSubmit={submitEnterprise} className="space-y-4">
                     <div>

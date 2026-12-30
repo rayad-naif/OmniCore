@@ -6,42 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Check, Lock, ArrowLeft, Info, Loader2 } from "lucide-react";
 import { ensurePaddle } from "@/lib/paddle";
 import { track } from "@/lib/analytics";
-
-const TRIAL_DAYS = 14;
-
-const PLAN_META: Record<string, {
-  name: string;
-  tagline: string;
-  monthlyUsd: number;
-  features: string[];
-}> = {
-  starter: {
-    name: "Starter",
-    tagline: "OmniCore Starter",
-    monthlyUsd: 29,
-    features: [
-      "Up to 3 agents",
-      "1 brand / inbox",
-      "Live Chat Widget",
-      "Email Integration (1 inbox)",
-      "Basic Reporting",
-      "500 conversations / month",
-    ],
-  },
-  growth: {
-    name: "Growth",
-    tagline: "OmniCore Growth",
-    monthlyUsd: 79,
-    features: [
-      "Unlimited agents",
-      "Up to 10 brands",
-      "AI Bot Deflection (10k msgs/mo)",
-      "Advanced Reporting",
-      "SMTP / Custom Email Domain",
-      "10,000 conversations / month",
-    ],
-  },
-};
+import { planBySlug, TRIAL_DAYS } from "@/lib/plans";
 
 export default function Checkout() {
   const [location] = useLocation();
@@ -49,7 +14,7 @@ export default function Checkout() {
     typeof window !== "undefined" ? window.location.search : ""
   );
   const planSlug = (params.get("plan") || "growth").toLowerCase();
-  const plan = PLAN_META[planSlug];
+  const selectedPlan = planBySlug(planSlug);
 
   const [email, setEmail] = useState("");
   const [businessName, setBusinessName] = useState("");
@@ -59,13 +24,14 @@ export default function Checkout() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!plan) {
+    if (!selectedPlan) {
       window.location.href = "/pricing";
     }
     ensurePaddle();
-  }, [plan]);
+  }, [selectedPlan]);
 
-  if (!plan) return null;
+  if (!selectedPlan) return null;
+  const plan = selectedPlan;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
