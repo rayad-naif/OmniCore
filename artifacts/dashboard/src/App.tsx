@@ -133,7 +133,7 @@ interface SuperAdminEntry {
   id: string; email: string; added_by: string; is_active: boolean; created_at: string
 }
 interface PlanFeatures { ai_feature_enabled: boolean; smtp_feature_enabled: boolean; hrms_feature_enabled?: boolean; payments_feature_enabled?: boolean; stores_feature_enabled?: boolean }
-interface PlanLimits { max_brands_allowed: number | null; max_agents_allowed: number | null; conversation_limit: number | null; max_stores?: number }
+interface PlanLimits { max_brands_allowed: number | null; max_agents_allowed: number | null; conversation_limit: number | null; max_stores?: number; max_workspaces?: number }
 interface BillingPlan {
   plan: string; name: string; description: string | null
   priceId: string; amount: number; currency: string; interval: string
@@ -2948,6 +2948,7 @@ type PlanFormState = {
   is_free: boolean; self_serve: boolean
   ai_feature_enabled: boolean; smtp_feature_enabled: boolean; hrms_feature_enabled: boolean; payments_feature_enabled: boolean; stores_feature_enabled: boolean
   max_stores: string
+  max_workspaces: string
   trial_days: string
   max_brands_allowed: string; max_agents_allowed: string; conversation_limit: string
 }
@@ -2957,6 +2958,7 @@ const emptyPlanForm: PlanFormState = {
   is_free: false, self_serve: true,
   ai_feature_enabled: false, smtp_feature_enabled: false, hrms_feature_enabled: false, payments_feature_enabled: false, stores_feature_enabled: false,
   max_stores: '1',
+  max_workspaces: '0',
   trial_days: '14',
   max_brands_allowed: '', max_agents_allowed: '', conversation_limit: '',
 }
@@ -3004,6 +3006,7 @@ function BillingPanel({ api }: { api: ReturnType<typeof useApi> }) {
       payments_feature_enabled: !!p.features.payments_feature_enabled,
       stores_feature_enabled: !!p.features.stores_feature_enabled,
       max_stores: String(p.limits.max_stores ?? 1),
+      max_workspaces: String(p.limits.max_workspaces ?? 0),
       trial_days: p.trial_days?.toString() ?? '0',
       max_brands_allowed: p.limits.max_brands_allowed?.toString() ?? '',
       max_agents_allowed: p.limits.max_agents_allowed?.toString() ?? '',
@@ -3032,6 +3035,7 @@ function BillingPanel({ api }: { api: ReturnType<typeof useApi> }) {
       payments_feature_enabled: form.payments_feature_enabled,
       stores_feature_enabled: form.stores_feature_enabled,
       max_stores: Number(form.max_stores || 1),
+      max_workspaces: Number(form.max_workspaces || 0),
     }
     if (!editId) {
       body.is_free = form.is_free
@@ -3124,6 +3128,7 @@ function BillingPanel({ api }: { api: ReturnType<typeof useApi> }) {
                     {p.features.hrms_feature_enabled && <span className="text-[10px] text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded">HR</span>}
                     {p.features.payments_feature_enabled && <span className="text-[10px] text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded">Payments</span>}
                     {p.features.stores_feature_enabled && <span className="text-[10px] text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded">Stores ×{p.limits.max_stores ?? 1}</span>}
+                    {!!p.limits.max_workspaces && <span className="text-[10px] text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded">Agency ×{p.limits.max_workspaces}</span>}
                     {p.features.smtp_feature_enabled && <span className="text-[10px] text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded">Custom SMTP</span>}
                     {p.limits.max_brands_allowed != null && <span className="text-[10px] text-slate-600 bg-slate-50 px-1.5 py-0.5 rounded">{p.limits.max_brands_allowed} brands</span>}
                     {p.limits.max_agents_allowed != null && <span className="text-[10px] text-slate-600 bg-slate-50 px-1.5 py-0.5 rounded">{p.limits.max_agents_allowed} agents</span>}
@@ -3176,6 +3181,7 @@ function BillingPanel({ api }: { api: ReturnType<typeof useApi> }) {
                 <label className="flex items-center gap-2 text-xs text-slate-700"><input type="checkbox" checked={form.hrms_feature_enabled} onChange={e => setForm(f => ({ ...f, hrms_feature_enabled: e.target.checked }))} className="rounded" /> HR module</label>
                 <label className="flex items-center gap-2 text-xs text-slate-700"><input type="checkbox" checked={form.payments_feature_enabled} onChange={e => setForm(f => ({ ...f, payments_feature_enabled: e.target.checked }))} className="rounded" /> Invoicing & payments</label>
                 <label className="flex items-center gap-2 text-xs text-slate-700"><input type="checkbox" checked={form.stores_feature_enabled} onChange={e => setForm(f => ({ ...f, stores_feature_enabled: e.target.checked }))} className="rounded" /> Online stores, up to <input type="number" min={0} value={form.max_stores} onChange={e => setForm(f => ({ ...f, max_stores: e.target.value }))} className="w-14 border border-slate-300 rounded px-1 py-0.5" /></label>
+                <label className="flex items-center gap-2 text-xs text-slate-700">Agency plan: client workspaces <input type="number" min={0} value={form.max_workspaces} onChange={e => setForm(f => ({ ...f, max_workspaces: e.target.value }))} className="w-14 border border-slate-300 rounded px-1 py-0.5" /> (0 = not an agency plan)</label>
               </div>
             </div>
 

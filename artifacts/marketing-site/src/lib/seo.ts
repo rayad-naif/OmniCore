@@ -7,6 +7,8 @@
 //   2. Client runtime (`applyMeta`) — keeps the document head in sync as the SPA
 //      navigates between routes so Google's render pass and the browser tab match.
 
+import { PLANS, TRIAL_DAYS } from './plans';
+
 export const SITE_URL = 'https://omnicore.ironix.dev';
 export const SITE_NAME = 'Atelier OmniCore';
 export const SITE_LOCALE = 'en_US';
@@ -88,23 +90,23 @@ const PRICING_JSON_LD = {
   mainEntity: {
     '@type': 'ItemList',
     name: 'OmniCore Subscription Plans',
-    itemListElement: [
-      {
+    itemListElement: PLANS.map((plan, i) => {
+      const price = plan.monthlyUsd.toFixed(2);
+      return {
         '@type': 'ListItem',
-        position: 1,
+        position: i + 1,
         item: {
           '@type': 'Product',
-          name: 'OmniCore Starter',
-          description:
-            'For small teams. Up to 3 agents, 1 brand, live chat widget, email integration, basic reporting, 500 conversations per month. 14-day free trial, then $29.00 per month. Cancel anytime.',
+          name: plan.tagline,
+          description: `${plan.description} ${plan.features.join('. ')}. ${TRIAL_DAYS}-day free trial, then $${price} per month. Cancel anytime.`,
           brand: { '@type': 'Brand', name: 'Atelier OmniCore' },
           offers: {
             '@type': 'Offer',
-            price: '29.00',
+            price,
             priceCurrency: 'USD',
             priceSpecification: {
               '@type': 'UnitPriceSpecification',
-              price: '29.00',
+              price,
               priceCurrency: 'USD',
               billingIncrement: 1,
               unitCode: 'MON',
@@ -115,45 +117,12 @@ const PRICING_JSON_LD = {
               },
             },
             availability: 'https://schema.org/InStock',
-            url: `${SITE_URL}/checkout?plan=starter`,
-            description:
-              '14-day free trial, then $29.00 per month. Taxes may apply and will be calculated at checkout.',
+            url: `${SITE_URL}/checkout?plan=${plan.slug}`,
+            description: `${TRIAL_DAYS}-day free trial, then $${price} per month. Taxes may apply and will be calculated at checkout.`,
           },
         },
-      },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        item: {
-          '@type': 'Product',
-          name: 'OmniCore Growth',
-          description:
-            'For scaling teams. Unlimited agents, up to 10 brands, AI bot deflection, advanced reporting, SMTP, 10,000 conversations per month. 14-day free trial, then $79.00 per month. Cancel anytime.',
-          brand: { '@type': 'Brand', name: 'Atelier OmniCore' },
-          offers: {
-            '@type': 'Offer',
-            price: '79.00',
-            priceCurrency: 'USD',
-            priceSpecification: {
-              '@type': 'UnitPriceSpecification',
-              price: '79.00',
-              priceCurrency: 'USD',
-              billingIncrement: 1,
-              unitCode: 'MON',
-              referenceQuantity: {
-                '@type': 'QuantitativeValue',
-                value: 1,
-                unitCode: 'MON',
-              },
-            },
-            availability: 'https://schema.org/InStock',
-            url: `${SITE_URL}/checkout?plan=growth`,
-            description:
-              '14-day free trial, then $79.00 per month. Taxes may apply and will be calculated at checkout.',
-          },
-        },
-      },
-    ],
+      };
+    }),
   },
 };
 
@@ -195,7 +164,7 @@ export const routeMeta: RouteMeta[] = [
     path: '/contact',
     title: 'Contact — Atelier OmniCore',
     description:
-      'Get in touch with the Atelier OmniCore team. Contact sales about Enterprise plans, ask about onboarding, or reach support for your omnichannel helpdesk.',
+      'Get in touch with the Atelier OmniCore team. Ask about larger plans, ask about onboarding, or reach support for your omnichannel helpdesk.',
     ogType: 'website',
     jsonLd: webPage(
       'Contact Atelier OmniCore',

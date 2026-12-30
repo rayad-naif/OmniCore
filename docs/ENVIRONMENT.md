@@ -69,14 +69,14 @@ store content); agencies that add their own AI key still get AI.
 
 ## 4. Billing — Paddle
 
-| Variable                   | Notes                                                                                                     |
-| -------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `BILLING_PROVIDER`         | `paddle` (default). `stripe` only for legacy Stripe customers.                                            |
-| `PADDLE_ENVIRONMENT`       | `sandbox` or `production`; must match the keys.                                                           |
-| `PADDLE_API_KEY`           | Paddle → Developer tools → Authentication → API keys.                                                     |
-| `PADDLE_WEBHOOK_SECRET`    | Paddle → Developer tools → Notifications → destination secret.                                            |
-| `VITE_PADDLE_CLIENT_TOKEN` | Paddle → Developer tools → Authentication → Client-side tokens. **Build-time.** `test_…` = sandbox.       |
-| `PADDLE_<PLAN>_PRICE_ID`   | Optional fallback price per plan slug (e.g. `PADDLE_STARTER_PRICE_ID`). Normally plans sync from the app. |
+| Variable                   | Notes                                                                                                |
+| -------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `BILLING_PROVIDER`         | `paddle` (default). `stripe` only for legacy Stripe customers.                                       |
+| `PADDLE_ENVIRONMENT`       | `sandbox` or `production`; must match the keys.                                                      |
+| `PADDLE_API_KEY`           | Paddle → Developer tools → Authentication → API keys.                                                |
+| `PADDLE_WEBHOOK_SECRET`    | Paddle → Developer tools → Notifications → destination secret.                                       |
+| `VITE_PADDLE_CLIENT_TOKEN` | Paddle → Developer tools → Authentication → Client-side tokens. **Build-time.** `test_…` = sandbox.  |
+| `PADDLE_<PLAN>_PRICE_ID`   | Only for a plan slug that is not in Super Admin → Billing. Plans listed there sync their own prices. |
 
 Full Paddle setup (webhook URL, events, default payment link): [OCI_Deployment.md §5a](OCI_Deployment.md#5a-paddle-setup-payments).
 

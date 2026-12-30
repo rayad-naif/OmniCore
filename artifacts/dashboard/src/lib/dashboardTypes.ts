@@ -185,6 +185,7 @@ export interface PlanLimits {
   max_brands_allowed: number | null;
   max_agents_allowed: number | null;
   conversation_limit: number | null;
+  max_workspaces?: number;
 }
 export interface BillingPlan {
   plan: string;

@@ -139,12 +139,9 @@ async function _paddlePublicCheckout({
   paddlePriceId,
   baseUrl,
 }) {
-  const {
-    createCheckoutTransaction,
-    getPaddlePriceId,
-  } = require('./paddleClient');
+  const { createCheckoutTransaction } = require('./paddleClient');
 
-  const priceId = paddlePriceId || getPaddlePriceId(plan);
+  const priceId = paddlePriceId;
   if (!priceId) {
     const err = new Error(
       `No Paddle price is available for the "${plan}" plan. ` +
@@ -175,12 +172,11 @@ async function _paddleTenantCheckout({
 }) {
   const {
     createCheckoutTransaction,
-    getPaddlePriceId,
     paddleRequest,
   } = require('./paddleClient');
   const { pool } = require('./db');
 
-  const priceId = paddlePriceId || getPaddlePriceId(plan);
+  const priceId = paddlePriceId;
   if (!priceId) {
     const err = new Error(
       `No Paddle price is available for the "${plan}" plan. ` +
