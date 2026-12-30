@@ -20,6 +20,12 @@ router.post(
   '/',
   rateLimit({ limit: 20, windowMs: 60 * 60 * 1000 }),
   async (req, res, next) => {
+    // Agencies create their clients' workspaces themselves.
+    const { agencyForHost } = require('../lib/agencies');
+    if (await agencyForHost(req.headers.host).catch(() => null))
+      return res
+        .status(403)
+        .json({ error: 'Ask your provider to create your account.' });
     const input = validateSignupInput(req.body);
     if (!input.ok) return res.status(400).json({ error: input.error });
     const { companyName, adminName, adminEmail, password } = input.value;

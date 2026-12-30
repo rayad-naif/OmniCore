@@ -72,6 +72,16 @@ async function withSuperAdminFlag(agent) {
   };
 }
 
+/** Agency domains only accept that agency's people (see lib/agencies.js). */
+function allowedOnHost(req, agent) {
+  const { hostAllowsAgent } = require('../lib/agencies');
+  // The Host header, not X-Forwarded-Host, which a page's script can set.
+  return hostAllowsAgent(req.headers.host, {
+    tenantId: agent.tenant_id,
+    isSuperAdmin: agent.is_super_admin,
+  });
+}
+
 function signAccess(agent) {
   return jwt.sign(
     {
@@ -162,9 +172,16 @@ router.post('/login', loginLimiter, async (req, res) => {
       void audit('auth.login_failed', 'failure', 'Wrong password');
       return res.status(401).json({ error: 'Invalid credentials' });
     }
-    void audit('auth.login', 'success', 'Signed in');
-
     agent = await withSuperAdminFlag(agent);
+    if (!(await allowedOnHost(req, agent))) {
+      void audit(
+        'auth.login_wrong_domain',
+        'denied',
+        "Sign-in on an agency domain the account doesn't belong to",
+      );
+      return res.status(401).json({ error: 'Invalid credentials' });
+    }
+    void audit('auth.login', 'success', 'Signed in');
     const accessToken = signAccess(agent);
     const refreshToken = signRefresh(agent.id, agent.tenant_id);
 
@@ -213,6 +230,10 @@ router.post('/refresh', async (req, res) => {
     }
 
     agent = await withSuperAdminFlag(agent);
+    if (!(await allowedOnHost(req, agent))) {
+      res.clearCookie(COOKIE_NAME, { ...COOKIE_OPTS, maxAge: 0 });
+      return res.status(401).json({ error: 'Not signed in on this domain' });
+    }
     const accessToken = signAccess(agent);
     const refreshToken = signRefresh(agent.id, agent.tenant_id);
     res.cookie(COOKIE_NAME, refreshToken, COOKIE_OPTS);

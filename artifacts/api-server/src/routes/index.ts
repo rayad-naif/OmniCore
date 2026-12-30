@@ -66,6 +66,7 @@ const publicApiRouter: IRouter = require('./publicApi');
 const agencyRoutes: {
   router: IRouter;
   publicRouter: IRouter;
+  clientRouter: IRouter;
   adminRouter: IRouter;
 } = require('../controllers/agency.controller');
 
@@ -166,6 +167,7 @@ router.use('/v1', publicApiRouter);
 // White-label branding (public), agency console, AI copilot
 router.use('/', agencyRoutes.publicRouter);
 router.use('/agency', agencyRoutes.router);
+router.use('/client-billing', agencyRoutes.clientRouter);
 router.use('/copilot', copilotRouter);
 
 // AI Call Center: provider callbacks (public, signature-checked) before the signed-in API

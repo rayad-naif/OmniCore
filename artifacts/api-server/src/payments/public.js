@@ -25,7 +25,6 @@ const { ensureSchema } = require('./schema');
 const router = express.Router();
 const wrap = (fn) => (req, res, next) =>
   Promise.resolve(fn(req, res, next)).catch(next);
-const base = () => String(process.env.PUBLIC_APP_URL || '').replace(/\/+$/, '');
 
 // Small per-IP limiter for public writes (checkout starts, gift-card guesses).
 const hits = new Map();
@@ -215,7 +214,7 @@ async function startCheckout(
     ],
   );
   const attempt = { ...rows[0], amount: Number(rows[0].amount), description };
-  const back = `${base()}/api/pay/return/${provider}?attempt=${attempt.id}`;
+  const back = `${await svc.brandedBase(tenantId)}/api/pay/return/${provider}?attempt=${attempt.id}`;
   const ws = await svc.workspace(tenantId);
   const result = await p.createCheckout({
     ...conn,

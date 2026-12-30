@@ -26,10 +26,11 @@ import { useAuth } from './context/AuthContext'
 import TrialGateway from './components/TrialGateway'
 import { io, type Socket } from 'socket.io-client'
 import { BillingSection } from './sections/BillingSection'
+import { ClientBillingSection } from './sections/ClientBillingSection'
 import type { PlanUsage } from './lib/dashboardTypes'
 import { CsatSection } from './sections/CsatSection'
 import { AuditLogSection } from './sections/AuditLogSection'
-import { useBranding, getBranding, loadBrandingForUser } from './lib/branding'
+import { useBranding, getBranding, loadBrandingForUser, loadCustomJs, dropCustomJs } from './lib/branding'
 import { IntegrationsSection } from './sections/IntegrationsSection'
 import { AgencySection } from './sections/AgencySection'
 import { VoiceSection } from './sections/VoiceSection'
@@ -823,7 +824,7 @@ function LoginPage({ onGoSignup, onGoForgot, successMsg }: { onGoSignup: () => v
             </div>
             <button type="submit" disabled={submitting} className="w-full py-2.5 bg-sky-600 hover:bg-sky-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-lg transition-colors flex items-center justify-center gap-2">{submitting && <RefreshCw size={13} className="animate-spin" />}{submitting ? 'Signing in…' : 'Sign in'}</button>
           </form>
-          <div className="mt-4 pt-4 border-t border-slate-800 text-center"><button onClick={onGoSignup} className="text-xs text-sky-500 hover:text-sky-400 transition-colors">New to {getBranding().appName}? Create a free account →</button></div>
+          {!getBranding().agencyId && <div className="mt-4 pt-4 border-t border-slate-800 text-center"><button onClick={onGoSignup} className="text-xs text-sky-500 hover:text-sky-400 transition-colors">New to {getBranding().appName}? Create a free account →</button></div>}
         </div>
       </div>
     </div>
@@ -4785,6 +4786,7 @@ function Dashboard() {
 
   useEffect(() => {
     if (agent) void loadBrandingForUser(authFetch)
+    if (agent) loadCustomJs()
   }, [agent?.id]) // eslint-disable-line
 
   const brand = useBranding()
@@ -5251,7 +5253,7 @@ function Dashboard() {
           {section === 'ai_training' && <AITrainingSection />}
           {section === 'smtp'        && <SMTPSection />}
           {section === 'brands'      && <BrandsSection />}
-          {section === 'billing'     && <BillingSection api={api} />}
+          {section === 'billing'     && <ClientBillingSection authFetch={authFetch} canEdit={can('billing', 'edit')} fallback={<BillingSection api={api} />} />}
           {section === 'settings'    && <SettingsSection />}
           {section === 'integrations' && <IntegrationsSection authFetch={authFetch} tenantId={workspaceOverride?.tenantId ?? agent?.tenantId ?? ''} />}
           {section === 'audit'       && <AuditLogSection authFetch={authFetch} scope="workspace" />}
@@ -5326,6 +5328,8 @@ export default function App() {
   const goSignup = () => { setSuccess(undefined); setView('signup') }
   const goLogin  = (msg?: string) => { setSuccess(msg); setView('login'); history.replaceState({}, '', window.location.pathname) }
   const goForgot = () => { setSuccess(undefined); setView('forgot') }
+
+  useEffect(() => { if (!isLoading && !isAuthenticated) dropCustomJs() }, [isLoading, isAuthenticated])
 
   if (isLoading) return (
     <div className="min-h-screen bg-slate-950 flex items-center justify-center">

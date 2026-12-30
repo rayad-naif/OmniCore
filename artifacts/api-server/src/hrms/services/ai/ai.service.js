@@ -178,14 +178,26 @@ const assertAiAllowed = async () => {
   }
 };
 
-const getClient = () => {
-  if (!process.env.GEMINI_API_KEY)
-    throw new Error('AI is not configured on this server (GEMINI_API_KEY).');
-  return new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+// An agency's clients use the agency's own Gemini key, never the platform's.
+const geminiKey = async () => {
+  const { resolveAiConfig } = require('../../../lib/ai/providers');
+  const cfg = await resolveAiConfig(currentTenantId());
+  return cfg.provider === 'gemini' ? cfg.apiKey || null : null;
+};
+const hasAiKey = async () => Boolean(await geminiKey());
+
+const getClient = async () => {
+  const key = await geminiKey();
+  if (!key) {
+    const err = new Error('HR AI needs a Google Gemini key.');
+    err.statusCode = 503;
+    throw err;
+  }
+  return new GoogleGenerativeAI(key);
 };
 
-const getModel = (pro = false) => {
-  const genAI = getClient();
+const getModel = async (pro = false) => {
+  const genAI = await getClient();
   const defaultModel = pro ? 'gemini-pro-latest' : 'gemini-flash-latest';
   const modelName = pro
     ? process.env.GEMINI_PRO_MODEL || defaultModel
@@ -199,7 +211,7 @@ const getModel = (pro = false) => {
 /** Call Gemini and parse JSON from the response */
 const callGemini = async (prompt, { pro = false, json = true } = {}) => {
   await assertAiAllowed();
-  const model = getModel(pro);
+  const model = await getModel(pro);
   const result = await model.generateContent(prompt);
   const text = result.response.text().trim();
   if (!json) return text;
@@ -472,7 +484,7 @@ Be concise, helpful, and professional. Use bullet points when listing items. For
     }
 
     await assertAiAllowed();
-    const model = getModel(false);
+    const model = await getModel(false);
     const chat = model.startChat({
       history,
       systemInstruction: { parts: [{ text: systemContext }] },
@@ -607,6 +619,7 @@ module.exports = {
   extractResumeText,
   screenResume,
   assertAiAllowed,
+  hasAiKey,
   chatWithHR,
   analyzeInterview,
   generatePerformanceInsights,

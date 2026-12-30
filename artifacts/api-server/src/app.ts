@@ -81,6 +81,14 @@ const allowedOrigins = process.env.ALLOWED_ORIGINS
     ? [publicAppUrl()]
     : ['*'];
 
+function sameHost(origin: string, host: string | undefined): boolean {
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
 app.use((req, res, next) => {
   // The embeddable widget is intentionally usable from customer websites
   // that are not known at API deployment time. Dashboard/API browser calls
@@ -103,7 +111,10 @@ app.use((req, res, next) => {
           if (!requestOrigin || allowedOrigins.includes(requestOrigin)) {
             return callback(null, requestOrigin || true);
           }
-          // Verified white-label domains of agencies.
+          // Verified white-label domains of agencies, for their own pages only:
+          // an agency's page never gets to call the platform's domain.
+          if (!sameHost(requestOrigin, req.headers.host))
+            return callback(null, false);
           isAgencyOrigin(requestOrigin)
             .then((ok: boolean) => callback(null, ok ? requestOrigin : false))
             .catch(() => callback(null, false));

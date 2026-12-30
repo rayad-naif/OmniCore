@@ -6,13 +6,28 @@
  *
  * Public
  *   GET  /api/branding                       branding for the request's Host (login page, dashboard shell)
+ *   GET  /api/branding/custom.js             the agency's script; only on its own active domain
+ *   GET  /api/branding/manifest.webmanifest  installable-app details with the agency's name and icon
+ *
+ * Client workspaces (mounted at /api/client-billing, needs the billing permission)
+ *   GET    /                                  the agency's plan, services, price list and invoices for this client
+ *   POST   /order                             { offer_id } — order a service, returns a link to pay
  *
  * Agency members (mounted at /api/agency, requires agency membership)
  *   GET    /                                  agency, branding, domains, counts, my role
  *   PATCH  /                                  { name?, branding? }
  *   GET    /workspaces                        client workspaces
- *   POST   /workspaces                        { company_name, admin_name, admin_email, plan? } → invite sent
- *   PATCH  /workspaces/:id                    { account_status?, plan?, max_agents_allowed?, max_brands_allowed?, conversation_limit? }
+ *   POST   /workspaces                        { company_name, admin_name, admin_email, offer_id? } → invite sent
+ *   PATCH  /workspaces/:id                    { account_status?, max_agents_allowed?, max_brands_allowed?, conversation_limit? }
+ *   POST   /workspaces/:id/offers             { offer_id } — put the client on a plan or add a service
+ *   GET    /offers                            price list, plus what the agency's own plan allows
+ *   POST   /offers                            see lib/agencyBilling.js cleanOffer
+ *   PATCH  /offers/:id
+ *   DELETE /offers/:id                        off sale; clients who have it keep it
+ *   GET    /subscriptions                     which client has what
+ *   DELETE /subscriptions/:id                 stop a service
+ *   PUT    /billing-settings                  { overdue_lock_days: number | null }
+ *   GET    /custom-js, PUT /custom-js         { js } — owners only
  *   GET    /domains                           with DNS instructions
  *   POST   /domains                           { hostname }
  *   POST   /domains/:id/verify
@@ -35,7 +50,14 @@ const crypto = require('crypto');
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const { pool } = require('../lib/db');
-const { requireAuth, isSuperAdminAgent } = require('../middleware/auth');
+const {
+  requireAuth,
+  requirePermission,
+  applyWorkspaceOverride,
+  isSuperAdminAgent,
+} = require('../middleware/auth');
+const { rateLimit } = require('../middleware/rateLimit');
+const billing = require('../lib/agencyBilling');
 const agencies = require('../lib/agencies');
 const { isReservedEmail } = require('../lib/accounts');
 const { sealJson, openJson, mask } = require('../lib/secretBox');
@@ -65,6 +87,43 @@ publicRouter.get(
   }),
 );
 
+// The Host header is used on purpose: unlike X-Forwarded-Host or a query
+// parameter, a page cannot choose it.
+publicRouter.get(
+  '/branding/custom.js',
+  wrap(async (req, res) => {
+    const js = await agencies.customJsForHost(req.headers.host);
+    res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    res.setHeader('Cache-Control', 'no-cache');
+    if (!js) return res.status(404).send('');
+    return res.send(js);
+  }),
+);
+
+publicRouter.get(
+  '/branding/manifest.webmanifest',
+  wrap(async (req, res) => {
+    const b = await agencies.brandingForHost(req.headers.host);
+    const icon = b.logoUrl || b.faviconUrl;
+    res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.send(
+      JSON.stringify({
+        name: b.appName,
+        short_name: b.appName.slice(0, 30),
+        start_url: '/dashboard/',
+        scope: '/dashboard/',
+        display: 'standalone',
+        background_color: '#0f172a',
+        theme_color: '#0f172a',
+        icons: icon ? [{ src: icon, sizes: 'any', purpose: 'any' }] : [],
+      }),
+    );
+  }),
+);
+
 // Branding for the signed-in user's workspace (agency clients on the platform
 // domain still see their agency's brand once signed in).
 publicRouter.get(
@@ -74,8 +133,93 @@ publicRouter.get(
     const { branding, agencyId } = await agencies.brandingForTenant(
       req.agent.tenantId,
     );
+    // Names and colours only on the platform's domain: custom CSS can read what
+    // is on the page, so it stays on the agency's own domain.
+    const onAgencyDomain =
+      agencyId &&
+      (await agencies.agencyForHost(req.headers.host))?.id === agencyId;
     res.setHeader('Cache-Control', 'private, max-age=60');
-    res.json({ ...branding, agencyId });
+    res.json({
+      ...branding,
+      ...(onAgencyDomain ? {} : { customCss: '' }),
+      agencyId,
+    });
+  }),
+);
+
+// ── Client billing (the agency's clients) ────────────────────────────────────
+const clientRouter = express.Router();
+clientRouter.use(
+  requireAuth,
+  applyWorkspaceOverride,
+  wrap(async (req, res, next) => {
+    req.clientAgency = await billing.agencyOfClient(req.agent.tenantId);
+    if (!req.clientAgency)
+      return res.status(404).json({ error: 'Not available' });
+    next();
+  }),
+);
+
+clientRouter.get(
+  '/',
+  requirePermission('billing', 'read'),
+  wrap(async (req, res) => {
+    const a = req.clientAgency;
+    const tenantId = req.agent.tenantId;
+    const branding = agencies.mergeBranding(a.branding);
+    const [subs, offers, invoices, home, lock] = await Promise.all([
+      billing.listSubscriptions(a.id, tenantId),
+      billing.listOffers(a.id, { visibleOnly: true }),
+      billing.clientInvoices(tenantId, a.id),
+      billing.homeEntitlements(a.home_tenant_id),
+      billing.clientLock(tenantId),
+    ]);
+    res.json({
+      provider: {
+        name: branding.appName,
+        support_email: branding.supportEmail,
+        support_url: branding.supportUrl,
+      },
+      lock,
+      can_order: a.status === 'active' && !lock && home.features.payments,
+      subscriptions: subs.map(({ last_error: _e, ...s }) => s),
+      offers: offers.map((o) => ({
+        id: o.id,
+        kind: o.kind,
+        name: o.name,
+        description: o.description,
+        price: o.price,
+        currency: o.currency,
+        billing: o.billing,
+        features: o.features,
+        limits: o.limits,
+      })),
+      invoices,
+    });
+  }),
+);
+
+clientRouter.post(
+  '/order',
+  requirePermission('billing', 'edit'),
+  rateLimit({
+    limit: 20,
+    windowMs: 60 * 60 * 1000,
+    key: (req) => req.agent.tenantId,
+  }),
+  wrap(async (req, res) => {
+    if (await billing.clientLock(req.agent.tenantId))
+      return res
+        .status(403)
+        .json({ error: 'Pay your open invoices before ordering' });
+    res.status(201).json(
+      await billing.orderService({
+        agency: req.clientAgency,
+        tenantId: req.agent.tenantId,
+        offerId: req.body?.offer_id,
+        by: req.agent.email,
+      }),
+    );
   }),
 );
 
@@ -84,7 +228,7 @@ const router = express.Router();
 router.use(
   requireAuth,
   wrap(async (req, res, next) => {
-    await agencies.ensureAgencySchema();
+    await billing.ensureSchema();
     const m = await agencies.membershipFor(req.agent.id);
     if (!m)
       return res
@@ -99,6 +243,11 @@ const ownerOnly = (req, res, next) =>
   req.agency.role === 'owner' || req.agency.role === 'admin'
     ? next()
     : res.status(403).json({ error: 'Agency admin role required' });
+// For what an admin could use to act as someone else (scripts, ownership).
+const strictOwner = (req, res, next) =>
+  req.agency.role === 'owner'
+    ? next()
+    : res.status(403).json({ error: 'Only an agency owner can do this' });
 
 router.get(
   '/',
@@ -126,6 +275,7 @@ router.get(
       workspaces: ws.rows[0].n,
       active_domains: dom.rows[0].n,
       platform_host: agencies.platformHost(),
+      overdue_lock_days: a.overdue_lock_days,
     });
   }),
 );
@@ -160,6 +310,8 @@ router.get(
     const { rows } = await pool.query(
       `SELECT t.id, t.company_name, t.plan, t.account_status, t.subscription_status, t.max_agents_allowed,
               t.max_brands_allowed, t.conversation_limit, t.created_at,
+              (SELECT s.offer_id FROM agency_subscriptions s
+                WHERE s.tenant_id = t.id AND s.kind = 'plan' AND s.status = 'active') AS offer_id,
               (SELECT COUNT(*)::int FROM agents a WHERE a.tenant_id = t.id) AS agents,
               (SELECT COUNT(*)::int FROM conversations c WHERE c.tenant_id = t.id
                  AND c.created_at > date_trunc('month', NOW())) AS conversations_this_month
@@ -170,47 +322,11 @@ router.get(
   }),
 );
 
-async function applyPlan(client, tenantId, plan) {
-  const plansRepo = require('../lib/plansRepo');
-  let row = null;
-  try {
-    row =
-      (await plansRepo.getPlanBySlug(plan)) ||
-      (await plansRepo.getPlanBySlug('free'));
-  } catch {
-    row = null;
-  }
-  if (!row) return;
-  await client.query(
-    `UPDATE tenants SET plan = $2, max_brands_allowed = $3, max_agents_allowed = $4, conversation_limit = $5,
-       ai_feature_enabled = $6, smtp_feature_enabled = $7, hrms_feature_enabled = $8,
-       payments_feature_enabled = $9, stores_feature_enabled = $10, max_stores = $11, updated_at = NOW() WHERE id = $1`,
-    [
-      tenantId,
-      row.slug || plan,
-      row.limits?.max_brands_allowed ?? null,
-      row.limits?.max_agents_allowed ?? null,
-      row.limits?.conversation_limit ?? null,
-      Boolean(row.features?.ai_feature_enabled),
-      Boolean(row.features?.smtp_feature_enabled),
-      Boolean(row.features?.hrms_feature_enabled),
-      Boolean(row.features?.payments_feature_enabled),
-      Boolean(row.features?.stores_feature_enabled),
-      row.limits?.max_stores ?? 1,
-    ],
-  );
-}
-
 router.post(
   '/workspaces',
   ownerOnly,
   wrap(async (req, res) => {
-    const {
-      company_name,
-      admin_name,
-      admin_email,
-      plan = 'starter',
-    } = req.body || {};
+    const { company_name, admin_name, admin_email, offer_id } = req.body || {};
     if (!company_name?.trim() || !admin_email?.trim()) {
       return res
         .status(400)
@@ -218,6 +334,11 @@ router.post(
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(admin_email))
       return res.status(400).json({ error: 'admin_email is not valid' });
+    const offer = offer_id
+      ? await billing.getOffer(req.agency.id, offer_id)
+      : null;
+    if (offer && offer.kind !== 'plan')
+      return res.status(400).json({ error: 'Choose a plan, not a service' });
     const { rows: cnt } = await pool.query(
       `SELECT COUNT(*)::int AS n FROM tenants WHERE agency_id = $1`,
       [req.agency.id],
@@ -243,6 +364,18 @@ router.post(
     const rawToken = crypto.randomBytes(32).toString('hex');
     try {
       await client.query('BEGIN');
+      // Creating several at once must not pass the limit.
+      await client.query('SELECT 1 FROM agencies WHERE id = $1 FOR UPDATE', [
+        req.agency.id,
+      ]);
+      const { rows: now } = await client.query(
+        `SELECT COUNT(*)::int AS n FROM tenants WHERE agency_id = $1`,
+        [req.agency.id],
+      );
+      if (now[0].n >= req.agency.max_workspaces)
+        throw Object.assign(new Error('Your workspace limit is reached.'), {
+          status: 403,
+        });
       ({
         rows: [tenant],
       } = await client.query(
@@ -250,7 +383,6 @@ router.post(
          VALUES ($1, $2, 'active', 'active') RETURNING id, company_name, created_at`,
         [company_name.trim().slice(0, 200), req.agency.id],
       ));
-      await applyPlan(client, tenant.id, String(plan));
       const hash = await bcrypt.hash(
         crypto.randomBytes(16).toString('hex'),
         10,
@@ -275,12 +407,25 @@ router.post(
         `INSERT INTO password_reset_tokens (agent_id, token, expires_at) VALUES ($1, $2, NOW() + INTERVAL '7 days')`,
         [agentId, rawToken],
       );
+      if (offer)
+        await billing.subscribe(client, {
+          agency: req.agency,
+          tenantId: tenant.id,
+          offer,
+          by: req.agent.email,
+        });
+      else
+        await billing.applyDefaultEntitlements(client, req.agency, tenant.id);
       await client.query('COMMIT');
     } catch (err) {
       await client.query('ROLLBACK').catch(() => {});
       throw err;
     } finally {
       client.release();
+    }
+    if (offer) {
+      const [sub] = await billing.listSubscriptions(req.agency.id, tenant.id);
+      if (sub) await billing.billDue({ subscriptionId: sub.id });
     }
     const { appUrl } = await agencies.brandingForTenant(tenant.id);
     const link = `${appUrl || publicAppUrl(req)}/dashboard/?reset_token=${rawToken}`;
@@ -305,7 +450,6 @@ router.patch(
   wrap(async (req, res) => {
     const {
       account_status,
-      plan,
       max_agents_allowed,
       max_brands_allowed,
       conversation_limit,
@@ -319,35 +463,165 @@ router.patch(
       [req.params.id, req.agency.id],
     );
     if (!own[0]) return res.status(404).json({ error: 'Workspace not found' });
-    const client = await pool.connect();
-    try {
-      if (plan) await applyPlan(client, req.params.id, String(plan));
-      const num = (v) =>
-        v === undefined || v === null || v === ''
-          ? null
-          : Math.max(0, parseInt(v, 10));
-      await client.query(
-        `UPDATE tenants SET account_status = COALESCE($2, account_status),
-           max_agents_allowed = COALESCE($3, max_agents_allowed),
-           max_brands_allowed = COALESCE($4, max_brands_allowed),
-           conversation_limit = COALESCE($5, conversation_limit), updated_at = NOW()
-         WHERE id = $1`,
-        [
-          req.params.id,
-          account_status || null,
-          num(max_agents_allowed),
-          num(max_brands_allowed),
-          num(conversation_limit),
-        ],
-      );
-    } finally {
-      client.release();
-    }
+    const num = (v) => {
+      if (v === undefined || v === null || v === '') return null;
+      const n = parseInt(v, 10);
+      return Number.isFinite(n) ? Math.max(0, n) : null;
+    };
+    // Never above what the agency's own plan includes.
+    const { limits } = billing.clamp(
+      {
+        limits: {
+          max_agents_allowed: num(max_agents_allowed),
+          max_brands_allowed: num(max_brands_allowed),
+          conversation_limit: num(conversation_limit),
+        },
+      },
+      await billing.homeEntitlements(req.agency.home_tenant_id),
+    );
+    const cap = (given, v) => (num(given) === null ? null : v);
+    await pool.query(
+      `UPDATE tenants SET account_status = COALESCE($2, account_status),
+         max_agents_allowed = COALESCE($3, max_agents_allowed),
+         max_brands_allowed = COALESCE($4, max_brands_allowed),
+         conversation_limit = COALESCE($5, conversation_limit), updated_at = NOW()
+       WHERE id = $1`,
+      [
+        req.params.id,
+        account_status || null,
+        cap(max_agents_allowed, limits.max_agents_allowed),
+        cap(max_brands_allowed, limits.max_brands_allowed),
+        cap(conversation_limit, limits.conversation_limit),
+      ],
+    );
     const { rows } = await pool.query(
       `SELECT id, company_name, plan, account_status, max_agents_allowed, max_brands_allowed, conversation_limit FROM tenants WHERE id = $1`,
       [req.params.id],
     );
     res.json(rows[0]);
+  }),
+);
+
+router.post(
+  '/workspaces/:id/offers',
+  ownerOnly,
+  wrap(async (req, res) => {
+    const { rows: own } = await pool.query(
+      `SELECT id FROM tenants WHERE id = $1 AND agency_id = $2 AND id <> $3`,
+      [req.params.id, req.agency.id, req.agency.home_tenant_id],
+    );
+    if (!own[0]) return res.status(404).json({ error: 'Workspace not found' });
+    await billing.assignOffer({
+      agency: req.agency,
+      tenantId: own[0].id,
+      offerId: req.body?.offer_id,
+      by: req.agent.email,
+    });
+    res
+      .status(201)
+      .json(await billing.listSubscriptions(req.agency.id, own[0].id));
+  }),
+);
+
+// Plans, services and client billing
+router.get(
+  '/offers',
+  wrap(async (req, res) => {
+    const pay = require('../payments/service');
+    const [offers, own, methods] = await Promise.all([
+      billing.listOffers(req.agency.id),
+      billing.homeEntitlements(req.agency.home_tenant_id),
+      pay.availableMethods(req.agency.home_tenant_id),
+    ]);
+    res.json({
+      offers,
+      own_plan: own,
+      modules: billing.MODULE_NAMES,
+      limits: billing.LIMITS,
+      payment_methods: methods.map((m) => m.label),
+    });
+  }),
+);
+
+router.post(
+  '/offers',
+  ownerOnly,
+  wrap(async (req, res) =>
+    res.status(201).json(await billing.createOffer(req.agency, req.body || {})),
+  ),
+);
+
+router.patch(
+  '/offers/:id',
+  ownerOnly,
+  wrap(async (req, res) =>
+    res.json(
+      await billing.updateOffer(req.agency, req.params.id, req.body || {}),
+    ),
+  ),
+);
+
+router.delete(
+  '/offers/:id',
+  ownerOnly,
+  wrap(async (req, res) => {
+    await billing.archiveOffer(req.agency.id, req.params.id);
+    res.status(204).end();
+  }),
+);
+
+router.get(
+  '/subscriptions',
+  wrap(async (req, res) =>
+    res.json(await billing.listSubscriptions(req.agency.id)),
+  ),
+);
+
+router.delete(
+  '/subscriptions/:id',
+  ownerOnly,
+  wrap(async (req, res) => {
+    await billing.cancelService(req.agency.id, req.params.id);
+    res.status(204).end();
+  }),
+);
+
+router.put(
+  '/billing-settings',
+  ownerOnly,
+  wrap(async (req, res) => {
+    const v = req.body?.overdue_lock_days;
+    const days = v === null || v === '' || v === undefined ? null : Number(v);
+    if (days !== null && (!Number.isInteger(days) || days < 0 || days > 365))
+      return res
+        .status(400)
+        .json({ error: 'Enter 0 to 365 days, or leave it empty' });
+    await pool.query(
+      `UPDATE agencies SET overdue_lock_days = $2, updated_at = NOW() WHERE id = $1`,
+      [req.agency.id, days],
+    );
+    res.json({ overdue_lock_days: days });
+  }),
+);
+
+// Custom JavaScript
+router.get(
+  '/custom-js',
+  strictOwner,
+  wrap(async (req, res) => res.json({ js: req.agency.custom_js || '' })),
+);
+
+router.put(
+  '/custom-js',
+  strictOwner,
+  wrap(async (req, res) => {
+    const js = agencies.cleanCustomJs(req.body?.js);
+    await pool.query(
+      `UPDATE agencies SET custom_js = $2, updated_at = NOW() WHERE id = $1`,
+      [req.agency.id, js],
+    );
+    agencies.clearHostCache();
+    res.json({ js: js || '' });
   }),
 );
 
@@ -372,6 +646,15 @@ router.post(
       `SELECT agency_id FROM agency_domains WHERE hostname = $1`,
       [hostname],
     );
+    // An unproven claim cannot keep the real owner out for more than a day.
+    if (taken[0] && taken[0].agency_id !== req.agency.id) {
+      const { rowCount } = await pool.query(
+        `DELETE FROM agency_domains WHERE hostname = $1 AND status = 'pending'
+           AND verified_at IS NULL AND created_at < NOW() - INTERVAL '1 day'`,
+        [hostname],
+      );
+      if (rowCount) taken.length = 0;
+    }
     if (taken[0])
       return res
         .status(409)
@@ -443,6 +726,10 @@ router.post(
       .trim()
       .toLowerCase();
     const role = req.body?.role === 'owner' ? 'owner' : 'admin';
+    if (role === 'owner' && req.agency.role !== 'owner')
+      return res
+        .status(403)
+        .json({ error: 'Only an agency owner can add another owner' });
     const { rows } = await pool.query(
       `SELECT id FROM agents WHERE lower(email) = $1 AND tenant_id = $2`,
       [email, req.agency.home_tenant_id],
@@ -454,8 +741,9 @@ router.post(
       });
     await pool.query(
       `INSERT INTO agency_members (agency_id, agent_id, role) VALUES ($1,$2,$3)
-       ON CONFLICT (agency_id, agent_id) DO UPDATE SET role = EXCLUDED.role`,
-      [req.agency.id, rows[0].id, role],
+       ON CONFLICT (agency_id, agent_id) DO UPDATE SET role = EXCLUDED.role
+         WHERE agency_members.role <> 'owner' OR $4`,
+      [req.agency.id, rows[0].id, role, req.agency.role === 'owner'],
     );
     res.status(201).json({ agent_id: rows[0].id, role });
   }),
@@ -468,8 +756,9 @@ router.delete(
     if (req.params.agentId === req.agent.id)
       return res.status(400).json({ error: 'You cannot remove yourself' });
     const { rowCount } = await pool.query(
-      `DELETE FROM agency_members WHERE agency_id = $1 AND agent_id = $2`,
-      [req.agency.id, req.params.agentId],
+      `DELETE FROM agency_members WHERE agency_id = $1 AND agent_id = $2
+         AND (role <> 'owner' OR $3)`,
+      [req.agency.id, req.params.agentId, req.agency.role === 'owner'],
     );
     if (!rowCount) return res.status(404).json({ error: 'Member not found' });
     res.status(204).end();
@@ -649,4 +938,4 @@ adminRouter.patch(
   }),
 );
 
-module.exports = { router, publicRouter, adminRouter };
+module.exports = { router, publicRouter, clientRouter, adminRouter };

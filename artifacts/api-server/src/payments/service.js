@@ -26,6 +26,11 @@ const publicBase = () =>
   String(process.env.PUBLIC_APP_URL || '').replace(/\/+$/, '');
 const newToken = () => crypto.randomBytes(18).toString('base64url');
 const invoiceUrl = (inv) => `${publicBase()}/pay/${inv.public_token}`;
+/** Same address on the workspace's white-label domain, when it has one. */
+async function brandedBase(tenantId) {
+  const { brandingForTenant } = require('../lib/agencies');
+  return (await brandingForTenant(tenantId)).appUrl || publicBase();
+}
 const linkUrl = (link) => `${publicBase()}/pay/l/${link.public_token}`;
 
 // ── Workspace gate + settings ───────────────────────────────────────────────
@@ -495,9 +500,9 @@ function fill(template, vars) {
   );
 }
 
-function documentEmail(settings, doc, message) {
+function documentEmail(settings, doc, message, base = publicBase()) {
   const label = doc.kind === 'estimate' ? 'estimate' : 'invoice';
-  const url = invoiceUrl(doc);
+  const url = `${base}/pay/${doc.public_token}`;
   const rows = doc.line_items
     .map(
       (it) =>
@@ -547,6 +552,7 @@ async function sendDocument(tenantId, id, { to, subject, message } = {}) {
       settings,
       doc,
       fill(message || settings.email_message, vars),
+      await brandedBase(tenantId),
     ),
     fromName: settings.business_name,
   });
@@ -1020,6 +1026,7 @@ module.exports = {
   stats,
   newToken,
   invoiceUrl,
+  brandedBase,
   linkUrl,
   shapeInvoice,
   seal,

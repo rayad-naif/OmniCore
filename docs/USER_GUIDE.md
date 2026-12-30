@@ -257,17 +257,29 @@ example every custom domain that CNAMEs to a white-label platform's host name.
 ## 9. Agencies (white-label reselling)
 
 Agencies resell the platform under their own brand, like GoHighLevel's agency mode.
-The platform owner turns a workspace into an agency (Super Admin → Agencies). The
-agency's staff then get an **Agency** item in the sidebar:
+The Agency plan, or the platform owner (Super Admin → Agencies), turns a workspace into
+an agency. The agency's staff then get an **Agency** item in the sidebar:
 
-| Tab               | What you can do                                                                                                                                           |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Client workspaces | Create workspaces for clients (the client admin gets an invitation), set their plan, limits and status, and **Open** one to work inside it.               |
-| Branding          | App name, logo, favicon, colours, login text, email sender name, support links, hide "Powered by" in the chat widget, custom CSS. Live preview.           |
-| Domains           | Add your own domain (e.g. `app.youragency.com`), create the DNS records shown, verify. Clients sign in there and only ever see your brand.                |
-| AI provider       | Use your own Gemini, OpenAI or Anthropic key for the assistant in all your client workspaces.                                                             |
-| Custom menu links | Add up to 10 links (your reporting, booking or internal tools) to every client's sidebar, opened inside the app or in a new tab. Set them under Branding. |
-| Agency team       | Give colleagues from your own workspace access to the agency console.                                                                                     |
+| Tab                | What you can do                                                                                                                                                             |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Client workspaces  | Create workspaces for clients (the client admin gets an invitation), pick their plan, change limits and status, and **Open** one to work inside it.                         |
+| Plans and services | Your own plans (price, modules, limits) and services (one time or repeating), what each client has, and after how many overdue days a client is locked.                     |
+| Branding           | App name, logo, favicon, colours, login text, email sender name, support links, up to 10 custom menu links, hide "Powered by" in the chat widget, custom CSS. Live preview. |
+| Custom JavaScript  | One script for your own domain, up to 50 KB. Agency owners only.                                                                                                            |
+| Domains            | Add your own domain (e.g. `app.youragency.com`), create the DNS records shown, verify. Clients sign in there and only ever see your brand.                                  |
+| AI provider        | Your own Gemini, OpenAI or Anthropic key. Your clients' AI runs on it; without a key they have no AI and chats go to their team.                                            |
+| Agency team        | Give colleagues from your own workspace access to the agency console.                                                                                                       |
+
+**Charging your clients.** Connect a payment method in your own workspace under
+**Invoices & Payments**. The money goes straight to you. Give a client a plan or service
+and they get an invoice at once, then one each period. They pay and order services in
+their own **Billing** page. Clients pay each invoice themselves: cards are not charged
+automatically. A new price applies to new clients; existing ones keep the price they
+started with. You can only sell modules that your own plan includes.
+
+**CSS and JavaScript.** Both work only on your own active domain, never on the platform's
+address. The script starts after sign-in and can do whatever the signed-in person can, so
+add only code you trust. Your domain accepts only your staff and your clients.
 
 Your brand appears on your domains, in the dashboard after sign-in, in system emails
 (invitations, password resets, notices) and in the chat widget of your clients' brands.

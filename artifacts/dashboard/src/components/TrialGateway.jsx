@@ -3,6 +3,15 @@ import { useState, useEffect, useCallback } from 'react';
 const GRACE_DISMISS_KEY = 'omnicore_grace_dismissed_until';
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 
+const AGENCY_TEXT = {
+  overdue:
+    'An invoice is overdue. Pay it under Billing and your workspace opens again.',
+  suspended:
+    'Your provider has paused this workspace. Contact them to open it again.',
+  agency_inactive:
+    'This workspace is not available right now. Contact your provider.',
+};
+
 /**
  * TrialGateway
  * Renders an overlay when a tenant's trial has ended.
@@ -24,6 +33,8 @@ export default function TrialGateway({
   const [lockState, setLockState] = useState(null);
   const [graceDaysLeft, setGraceDays] = useState(7);
   const [plan, setPlan] = useState(null);
+  // Set for an agency's clients: who locked the workspace and why.
+  const [agencyReason, setAgencyReason] = useState(null);
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
@@ -35,6 +46,7 @@ export default function TrialGateway({
         setLockState(d.lockState || null);
         setGraceDays(typeof d.graceDaysLeft === 'number' ? d.graceDaysLeft : 7);
         setPlan(d.plan);
+        setAgencyReason(d.managedByAgency ? d.lockReason : null);
       })
       .catch(() => {});
   }, [authFetch]);
@@ -149,9 +161,11 @@ export default function TrialGateway({
             margin: '0 0 28px',
           }}
         >
-          {isLocked
-            ? 'Your free trial and 7-day grace period have both expired. Add a payment method to restore full access to your workspace immediately.'
-            : `Your 14-day free trial has ended. You have ${graceDaysLeft} day${graceDaysLeft !== 1 ? 's' : ''} remaining before your workspace is locked. Subscribe now to keep everything running without interruption.`}
+          {agencyReason
+            ? AGENCY_TEXT[agencyReason]
+            : isLocked
+              ? 'Your free trial and 7-day grace period have both expired. Add a payment method to restore full access to your workspace immediately.'
+              : `Your 14-day free trial has ended. You have ${graceDaysLeft} day${graceDaysLeft !== 1 ? 's' : ''} remaining before your workspace is locked. Subscribe now to keep everything running without interruption.`}
         </p>
 
         {/* CTA */}
@@ -172,7 +186,11 @@ export default function TrialGateway({
             boxShadow: '0 4px 18px rgba(109,40,217,0.4)',
           }}
         >
-          {isLocked ? 'Subscribe to Restore Access' : 'Add Payment Method'}
+          {agencyReason
+            ? 'Open Billing'
+            : isLocked
+              ? 'Subscribe to Restore Access'
+              : 'Add Payment Method'}
         </button>
 
         {!isLocked && (
@@ -192,7 +210,7 @@ export default function TrialGateway({
         )}
 
         {/* Lock badge */}
-        {isLocked && (
+        {isLocked && !agencyReason && (
           <p style={{ marginTop: 20, fontSize: 11, color: '#94a3b8' }}>
             Plan:{' '}
             <strong style={{ color: '#64748b' }}>{plan || 'Trial'}</strong>
