@@ -223,6 +223,7 @@ async function applyPlanFeatures(
 
   type PlanShape = {
     is_free: boolean;
+    modules: string[] | null;
     features: {
       ai_feature_enabled: boolean;
       smtp_feature_enabled: boolean;
@@ -293,6 +294,9 @@ async function applyPlanFeatures(
       row.limits.max_stores ?? 1,
     ],
   );
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { setTenantModules } = require('./lib/modules');
+  await setTenantModules(tenantId, row.modules);
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { syncAgencyWithPlan } = require('./lib/agencyPlan');
   await syncAgencyWithPlan(tenantId, row.limits.max_workspaces ?? 0);

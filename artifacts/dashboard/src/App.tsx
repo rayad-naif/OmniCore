@@ -54,7 +54,7 @@ import { CopilotPanel } from './components/CopilotPanel'
 import { Sidebar as ShellSidebar } from './components/shell/Sidebar'
 import { TopBar } from './components/shell/TopBar'
 import { CommandPalette } from './components/shell/CommandPalette'
-import { visibleGroups, findNavItem } from './components/shell/navItems'
+import { visibleGroups, findNavItem, inPlan } from './components/shell/navItems'
 import { useTheme } from './lib/theme'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -136,7 +136,7 @@ interface PlanLimits { max_brands_allowed: number | null; max_agents_allowed: nu
 interface BillingPlan {
   plan: string; name: string; description: string | null
   priceId: string; amount: number; currency: string; interval: string
-  features?: PlanFeatures; limits?: PlanLimits
+  features?: PlanFeatures; limits?: PlanLimits; modules?: string[] | null
 }
 interface BillingAdminPlan {
   id: string; slug: string; plan: string; name: string; description: string
@@ -144,7 +144,7 @@ interface BillingAdminPlan {
   is_free: boolean; self_serve: boolean; active: boolean
   sort_order: number; trial_days: number
   paddle_product_id: string | null; paddle_price_id: string | null; paddle_synced: boolean
-  features: PlanFeatures; limits: PlanLimits
+  features: PlanFeatures; limits: PlanLimits; modules?: string[] | null
 }
 interface SubscriptionInfo {
   customerId: string | null; subscriptionId: string | null
@@ -2948,9 +2948,18 @@ type PlanFormState = {
   ai_feature_enabled: boolean; smtp_feature_enabled: boolean; hrms_feature_enabled: boolean; payments_feature_enabled: boolean; stores_feature_enabled: boolean
   max_stores: string
   max_workspaces: string
+  modules: string[]
   trial_days: string
   max_brands_allowed: string; max_agents_allowed: string; conversation_limit: string
 }
+
+// Keys match MODULES in the API's lib/modules.js.
+const PLAN_MODULES = [
+  { key: 'inbox', label: 'Inbox' }, { key: 'crm', label: 'CRM & marketing' },
+  { key: 'pos', label: 'Point of sale' }, { key: 'communities', label: 'Communities & courses' },
+  { key: 'payments', label: 'Invoices & payments' }, { key: 'voice', label: 'AI call center' },
+  { key: 'hr', label: 'HR' }, { key: 'stores', label: 'Online stores' },
+]
 
 const emptyPlanForm: PlanFormState = {
   name: '', description: '', plan: '', amount: '',
@@ -2958,6 +2967,7 @@ const emptyPlanForm: PlanFormState = {
   ai_feature_enabled: false, smtp_feature_enabled: false, hrms_feature_enabled: false, payments_feature_enabled: false, stores_feature_enabled: false,
   max_stores: '1',
   max_workspaces: '0',
+  modules: [],
   trial_days: '14',
   max_brands_allowed: '', max_agents_allowed: '', conversation_limit: '',
 }
@@ -3006,6 +3016,7 @@ function BillingPanel({ api }: { api: ReturnType<typeof useApi> }) {
       stores_feature_enabled: !!p.features.stores_feature_enabled,
       max_stores: String(p.limits.max_stores ?? 1),
       max_workspaces: String(p.limits.max_workspaces ?? 0),
+      modules: p.modules ?? [],
       trial_days: p.trial_days?.toString() ?? '0',
       max_brands_allowed: p.limits.max_brands_allowed?.toString() ?? '',
       max_agents_allowed: p.limits.max_agents_allowed?.toString() ?? '',
@@ -3035,6 +3046,7 @@ function BillingPanel({ api }: { api: ReturnType<typeof useApi> }) {
       stores_feature_enabled: form.stores_feature_enabled,
       max_stores: Number(form.max_stores || 1),
       max_workspaces: Number(form.max_workspaces || 0),
+      modules: form.modules,
     }
     if (!editId) {
       body.is_free = form.is_free
@@ -3123,6 +3135,7 @@ function BillingPanel({ api }: { api: ReturnType<typeof useApi> }) {
                   </div>
                   <p className="text-xs text-slate-500 mt-1">{p.is_free ? 'Free' : `${fmtMoney(p.amount, p.currency)}/${p.interval}`}{!p.is_free && p.trial_days > 0 ? ` · ${p.trial_days}-day trial` : ''}</p>
                   <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+                    {p.modules && <span className="text-[10px] text-violet-700 bg-violet-50 px-1.5 py-0.5 rounded">Only: {PLAN_MODULES.filter(m => p.modules?.includes(m.key)).map(m => m.label).join(', ')}</span>}
                     {p.features.ai_feature_enabled && <span className="text-[10px] text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded">AI replies</span>}
                     {p.features.hrms_feature_enabled && <span className="text-[10px] text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded">HR</span>}
                     {p.features.payments_feature_enabled && <span className="text-[10px] text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded">Payments</span>}
@@ -3171,6 +3184,16 @@ function BillingPanel({ api }: { api: ReturnType<typeof useApi> }) {
                 <label className="flex items-center gap-2 text-xs text-slate-700"><input type="checkbox" checked={form.self_serve} onChange={e => setForm(f => ({ ...f, self_serve: e.target.checked }))} className="rounded" /> Available for self-serve checkout</label>
               </>
             )}
+
+            <div className="pt-1">
+              <p className="text-xs font-medium text-slate-600 mb-1.5">Products (none ticked = all of them)</p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {PLAN_MODULES.map(m => (
+                  <label key={m.key} className="flex items-center gap-2 text-xs text-slate-700"><input type="checkbox" checked={form.modules.includes(m.key)} onChange={e => setForm(f => ({ ...f, modules: e.target.checked ? [...f.modules, m.key] : f.modules.filter(k => k !== m.key) }))} className="rounded" /> {m.label}</label>
+                ))}
+              </div>
+              <p className="text-[10px] text-slate-400 mt-1">AI call center, HR, payments and online stores also need their feature below (AI for the call center).</p>
+            </div>
 
             <div className="pt-1">
               <p className="text-xs font-medium text-slate-600 mb-1.5">Features unlocked</p>
@@ -4683,18 +4706,19 @@ function CannedResponsesSection() {
 }
 
 // ─── Sidebar ──────────────────────────────────────────────────────────────────
-function Sidebar({ active, onNavigate, unread, unassigned, ticketUnread, ticketOpen, agent, onLogout, can, onOpenCustom, mobile }: {
+function Sidebar({ active, onNavigate, unread, unassigned, ticketUnread, ticketOpen, agent, onLogout, can, modules, onOpenCustom, mobile }: {
   onOpenCustom?: (link: { label: string; url: string }) => void
   active: Section; onNavigate: (s: Section) => void; unread: number; unassigned: number
   ticketUnread: number; ticketOpen: number
   agent: { name: string; email: string; role: string; isSuperAdmin?: boolean } | null
   onLogout: () => Promise<void>
   can: (feature: string, level?: string) => boolean
+  modules?: string[] | null
   mobile?: boolean
 }) {
   const brand = useBranding()
   const isAgencyMember = useAgencyMember()
-  const groups = visibleGroups({ can, isSuperAdmin: agent?.isSuperAdmin, isAdmin: agent?.role === 'admin', isAgencyMember })
+  const groups = visibleGroups({ can, isSuperAdmin: agent?.isSuperAdmin, isAdmin: agent?.role === 'admin', isAgencyMember, modules })
   const badges: Partial<Record<Section, { count: number; tone: 'red' | 'amber' }[]>> = {}
   const inbox: { count: number; tone: 'red' | 'amber' }[] = []
   if (unread > 0) inbox.push({ count: unread, tone: 'red' })
@@ -4723,6 +4747,22 @@ function useAgencyMember() {
   return isMember
 }
 
+// Products in the workspace's plan: null = all, undefined = not known yet.
+function useModules() {
+  const [modules, setModules] = useState<string[] | null | undefined>(undefined)
+  const { authFetch } = useAuth() as { authFetch: (url: string, opts?: RequestInit) => Promise<Response> }
+  useEffect(() => {
+    let current = true
+    authFetch('/api/modules')
+      .then(r => (r.ok ? r.json() : { modules: null }))
+      .then((d: { modules: string[] | null }) => { if (current) setModules(prev => (JSON.stringify(prev) === JSON.stringify(d.modules) ? prev : d.modules)) })
+      // The server refuses what the plan lacks, so show everything when unsure.
+      .catch(() => { if (current) setModules(null) })
+    return () => { current = false }
+  }, [authFetch])
+  return modules
+}
+
 // ─── Dashboard (authenticated) ────────────────────────────────────────────────
 function Dashboard() {
   const { accessToken, authFetch, agent, logout, can, isAdmin, workspaceOverride, setWorkspaceOverride } = useAuth() as {
@@ -4747,6 +4787,16 @@ function Dashboard() {
   const [sidebarOpen, setSidebar] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const paletteAgency = useAgencyMember()
+  const modules = useModules()
+  const hasInbox = !modules || modules.includes('inbox')
+  // A single-product plan opens on its product instead of the inbox.
+  useEffect(() => {
+    if (!modules) return
+    const item = findNavItem(section)
+    if (!item || inPlan(item, modules)) return
+    const first = visibleGroups({ can, modules }).flatMap(g => g.items).find(i => i.modules)
+    setSection((first?.key ?? 'contacts') as Section)
+  }, [modules, section, can])
   const theme = useTheme()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -4806,14 +4856,17 @@ function Dashboard() {
   }, []) // eslint-disable-line
 
   useEffect(() => {
+    if (modules === undefined) return
+    if (!hasInbox) { setLoading(false); return }
     api.listConversations()
       .then(list => { setConvs(list); setLoading(false) })
       .catch(e => { setError(e.message); setLoading(false) })
-  }, []) // eslint-disable-line
+  }, [modules === undefined, hasInbox]) // eslint-disable-line
 
   // Refresh + merge the conversation list — used by the 30 s auto-refresh and
   // by the socket reconnect handler to catch anything missed while offline.
   const refreshConvs = useCallback(async () => {
+    if (!hasInbox) return
     try {
       const list = await api.listConversations()
       setConvs(prev => {
@@ -4828,7 +4881,7 @@ function Dashboard() {
         return [...merged, ...local].sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
       })
     } catch { /* non-fatal */ }
-  }, []) // eslint-disable-line
+  }, [hasInbox]) // eslint-disable-line
   const refreshConvsRef = useRef(refreshConvs)
   refreshConvsRef.current = refreshConvs
 
@@ -5161,16 +5214,16 @@ function Dashboard() {
       <ToastStack toasts={toasts} onDismiss={dismissToast} onOpen={openToastConv} />
       <CommandPalette
         open={paletteOpen} onClose={() => setPaletteOpen(false)}
-        groups={visibleGroups({ can, isSuperAdmin: agent?.isSuperAdmin, isAdmin: agent?.role === 'admin', isAgencyMember: paletteAgency })}
+        groups={visibleGroups({ can, isSuperAdmin: agent?.isSuperAdmin, isAdmin: agent?.role === 'admin', isAgencyMember: paletteAgency, modules })}
         conversations={convs} onNavigate={setSection} onSelectConv={handleSelectConversation}
       />
       {sidebarOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-black/50" onClick={() => setSidebar(false)} />
-          <div className="absolute left-0 top-0 bottom-0 z-50"><Sidebar active={section} onNavigate={s => { setSection(s); setSidebar(false) }} unread={totalUnread} unassigned={totalUnassigned} ticketUnread={ticketUnread} ticketOpen={ticketOpen} agent={agent} onLogout={logout} can={can} mobile onOpenCustom={l => { setCustomLink(l); setSection('custom'); setSidebar(false) }} /></div>
+          <div className="absolute left-0 top-0 bottom-0 z-50"><Sidebar active={section} onNavigate={s => { setSection(s); setSidebar(false) }} unread={totalUnread} unassigned={totalUnassigned} ticketUnread={ticketUnread} ticketOpen={ticketOpen} agent={agent} onLogout={logout} can={can} modules={modules} mobile onOpenCustom={l => { setCustomLink(l); setSection('custom'); setSidebar(false) }} /></div>
         </div>
       )}
-      <div className="hidden lg:flex"><Sidebar active={section} onNavigate={setSection} unread={totalUnread} unassigned={totalUnassigned} ticketUnread={ticketUnread} ticketOpen={ticketOpen} agent={agent} onLogout={logout} can={can} onOpenCustom={l => { setCustomLink(l); setSection('custom'); setSidebar(false) }} /></div>
+      <div className="hidden lg:flex"><Sidebar active={section} onNavigate={setSection} unread={totalUnread} unassigned={totalUnassigned} ticketUnread={ticketUnread} ticketOpen={ticketOpen} agent={agent} onLogout={logout} can={can} modules={modules} onOpenCustom={l => { setCustomLink(l); setSection('custom'); setSidebar(false) }} /></div>
 
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
         <TopBar

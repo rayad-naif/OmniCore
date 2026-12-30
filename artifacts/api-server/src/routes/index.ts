@@ -1,4 +1,4 @@
-import { Router, type IRouter } from 'express';
+import { Router, type IRouter, type RequestHandler } from 'express';
 import healthRouter from './health';
 
 /**
@@ -110,6 +110,18 @@ const crm: { router: IRouter } = require('../crm/routes');
 const workflows: { router: IRouter } = require('../workflows/routes');
 const sites: { router: IRouter } = require('../sites/routes');
 
+const modules: {
+  moduleGate: RequestHandler;
+  getTenantModules: (tenantId: string) => Promise<string[] | null>;
+} = require('../lib/modules');
+const {
+  requireAuth,
+  applyWorkspaceOverride,
+}: {
+  requireAuth: RequestHandler;
+  applyWorkspaceOverride: RequestHandler;
+} = require('../middleware/auth');
+
 const router: IRouter = Router();
 
 // ── Health (unauthenticated) ──────────────────────────────────────────────────
@@ -126,6 +138,22 @@ router.use('/contact', contactRouter);
 
 // ── Widget — unauthenticated, CORS * (embedded on customer sites) ─────────────
 router.use('/widget', widgetRouter);
+
+// ── Products outside the workspace's plan are refused from here on ────────────
+router.use(modules.moduleGate);
+router.get(
+  '/modules',
+  requireAuth,
+  applyWorkspaceOverride,
+  (req, res, next) => {
+    const { tenantId } = (req as typeof req & { agent: { tenantId: string } })
+      .agent;
+    modules
+      .getTenantModules(tenantId)
+      .then((list) => res.json({ modules: list }))
+      .catch(next);
+  },
+);
 
 // ── Core domain routes (requireAuth enforced inside each sub-router) ──────────
 router.use('/tenants', tenantRouter);

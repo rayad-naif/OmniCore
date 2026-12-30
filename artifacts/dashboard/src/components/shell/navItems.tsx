@@ -38,6 +38,8 @@ export interface NavItem {
   icon: ReactNode;
   /** Permission feature checked with can(feature, 'read'). */
   feature?: string;
+  /** Products that open this page (lib/modules.js in the API); none = all. */
+  modules?: string[];
   superAdminOnly?: boolean;
   adminOnly?: boolean;
   agencyOnly?: boolean;
@@ -59,6 +61,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         key: 'conversations',
+        modules: ['inbox'],
         label: 'Inbox',
         icon: <MessageSquare size={I} />,
         feature: 'inbox',
@@ -73,6 +76,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'calendars',
+        modules: ['crm'],
         label: 'Calendars',
         icon: <CalendarDays size={I} />,
         feature: 'calendars',
@@ -81,6 +85,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'tickets',
+        modules: ['inbox'],
         label: 'Tickets',
         icon: <Tag size={I} />,
         feature: 'inbox',
@@ -95,6 +100,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'crm',
+        modules: ['crm'],
         label: 'CRM',
         icon: <SquareKanban size={I} />,
         feature: 'crm',
@@ -103,6 +109,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'voice',
+        modules: ['voice'],
         label: 'AI Call Center',
         icon: <PhoneCall size={I} />,
         feature: 'inbox',
@@ -110,6 +117,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'canned_responses',
+        modules: ['inbox'],
         label: 'Canned Responses',
         icon: <Zap size={I} />,
         feature: 'inbox',
@@ -123,6 +131,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         key: 'campaigns',
+        modules: ['crm'],
         label: 'Campaigns',
         icon: <Megaphone size={I} />,
         feature: 'marketing',
@@ -130,6 +139,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'workflows',
+        modules: ['crm'],
         label: 'Workflows',
         icon: <Workflow size={I} />,
         feature: 'automation',
@@ -137,6 +147,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'sites',
+        modules: ['crm'],
         label: 'Sites & Funnels',
         icon: <PanelsTopLeft size={I} />,
         feature: 'sites',
@@ -144,6 +155,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'ads',
+        modules: ['crm'],
         label: 'Ads Manager',
         icon: <BarChart3 size={I} />,
         feature: 'marketing',
@@ -151,6 +163,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'communities',
+        modules: ['communities'],
         label: 'Communities & Courses',
         icon: <GraduationCap size={I} />,
         feature: 'communities',
@@ -165,6 +178,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         key: 'pos',
+        modules: ['pos'],
         label: 'Point of Sale',
         icon: <ShoppingCart size={I} />,
         feature: 'pos',
@@ -173,12 +187,14 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'stores',
+        modules: ['stores'],
         label: 'Online Stores',
         icon: <Store size={I} />,
         keywords: 'woocommerce shop orders products',
       },
       {
         key: 'payments',
+        modules: ['payments'],
         label: 'Invoices & Payments',
         icon: <Receipt size={I} />,
         keywords: 'invoice billing stripe paypal cod',
@@ -191,6 +207,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         key: 'hr',
+        modules: ['hr'],
         label: 'HR',
         icon: <Briefcase size={I} />,
         keywords: 'hrms employees payroll attendance leave',
@@ -210,6 +227,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         key: 'csat',
+        modules: ['inbox'],
         label: 'CSAT',
         icon: <BarChart2 size={I} />,
         feature: 'analytics',
@@ -230,6 +248,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         key: 'ai_training',
+        modules: ['inbox', 'voice'],
         label: 'AI Training',
         icon: <Brain size={I} />,
         feature: 'knowledge_base',
@@ -244,6 +263,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'meta',
+        modules: ['inbox', 'crm'],
         label: 'Facebook & Instagram',
         icon: <Facebook size={I} />,
         feature: 'settings',
@@ -251,6 +271,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'phone_channels',
+        modules: ['inbox', 'crm'],
         label: 'SMS & WhatsApp',
         icon: <Smartphone size={I} />,
         feature: 'settings',
@@ -314,9 +335,19 @@ export interface NavAccess {
   isSuperAdmin?: boolean;
   isAdmin?: boolean;
   isAgencyMember?: boolean;
+  /** Products in the workspace's plan; null = all of them. */
+  modules?: string[] | null;
+}
+
+/** Whether the workspace's plan opens this page. */
+export function inPlan(item: NavItem, modules?: string[] | null): boolean {
+  return (
+    !item.modules || !modules || item.modules.some((m) => modules.includes(m))
+  );
 }
 
 export function isVisible(item: NavItem, a: NavAccess): boolean {
+  if (!inPlan(item, a.modules)) return false;
   if (item.superAdminOnly) return !!a.isSuperAdmin;
   if (item.agencyOnly) return !!a.isAgencyMember;
   if (item.adminOnly) return !!(a.isAdmin || a.isSuperAdmin);

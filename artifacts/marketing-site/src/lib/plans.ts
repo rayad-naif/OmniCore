@@ -5,13 +5,17 @@
  */
 export type PlanSlug = 'starter' | 'growth' | 'agency';
 
-export interface Plan {
-  slug: PlanSlug;
+export interface SellablePlan {
+  slug: string;
   name: string;
   tagline: string;
   description: string;
   monthlyUsd: number;
   features: string[];
+}
+
+export interface Plan extends SellablePlan {
+  slug: PlanSlug;
   missing: string[];
   popular: boolean;
 }
@@ -71,6 +75,83 @@ export const PLANS: Plan[] = [
   },
 ];
 
-export function planBySlug(slug: string): Plan | undefined {
-  return PLANS.find((p) => p.slug === slug);
+/** Plans for one product. Equal to PRODUCT_PLANS in the API's plansRepo.js. */
+export const PRODUCT_PLANS: SellablePlan[] = [
+  {
+    slug: 'inbox',
+    name: 'Inbox',
+    tagline: 'OmniCore Inbox',
+    description:
+      'Website chat, email, SMS, WhatsApp and social messages in one place.',
+    monthlyUsd: 29,
+    features: ['Up to 3 team members', '1 brand', '500 conversations / month'],
+  },
+  {
+    slug: 'inbox_ai',
+    name: 'Inbox with AI',
+    tagline: 'OmniCore Inbox with AI',
+    description: 'The inbox, with AI that answers from your help articles.',
+    monthlyUsd: 59,
+    features: [
+      'Up to 5 team members',
+      '1 brand',
+      '1,000 conversations / month',
+      'AI replies trained on your help articles',
+    ],
+  },
+  {
+    slug: 'crm',
+    name: 'CRM & Marketing',
+    tagline: 'OmniCore CRM & Marketing',
+    description: 'Follow up every lead, from first contact to booking.',
+    monthlyUsd: 39,
+    features: [
+      'Up to 3 team members',
+      'Pipelines, tasks and workflows',
+      'Email and SMS campaigns through your own accounts',
+      'Sites, funnels and booking pages',
+      'Facebook and Instagram ads and leads',
+    ],
+  },
+  {
+    slug: 'pos',
+    name: 'Point of Sale',
+    tagline: 'OmniCore Point of Sale',
+    description: 'Run the till and the stock room from a browser.',
+    monthlyUsd: 29,
+    features: [
+      'Up to 5 team members',
+      'Till with barcode lookup and held sales',
+      'Stock, suppliers and purchase orders',
+      'Promotions and sales reports',
+    ],
+  },
+  {
+    slug: 'communities',
+    name: 'Communities & Courses',
+    tagline: 'OmniCore Communities & Courses',
+    description: 'A home for your members, with courses inside.',
+    monthlyUsd: 29,
+    features: [
+      'Up to 3 team members',
+      'Member groups with a feed',
+      'Courses and lessons',
+    ],
+  },
+  {
+    slug: 'payments',
+    name: 'Invoices & Payments',
+    tagline: 'OmniCore Invoices & Payments',
+    description: 'Send invoices and get paid online.',
+    monthlyUsd: 19,
+    features: [
+      'Up to 3 team members',
+      'Invoices with an online payment page',
+      'Paid into your own payment account',
+    ],
+  },
+];
+
+export function planBySlug(slug: string): SellablePlan | undefined {
+  return [...PLANS, ...PRODUCT_PLANS].find((p) => p.slug === slug);
 }

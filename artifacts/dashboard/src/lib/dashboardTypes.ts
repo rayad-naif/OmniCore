@@ -197,6 +197,8 @@ export interface BillingPlan {
   interval: string;
   features?: PlanFeatures;
   limits?: PlanLimits;
+  /** Products this plan opens; null = all of them. */
+  modules?: string[] | null;
 }
 export interface BillingAdminPlan {
   id: string;
@@ -217,6 +219,7 @@ export interface BillingAdminPlan {
   paddle_synced: boolean;
   features: PlanFeatures;
   limits: PlanLimits;
+  modules?: string[] | null;
 }
 export interface SubscriptionInfo {
   customerId: string | null;

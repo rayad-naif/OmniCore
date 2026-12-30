@@ -124,6 +124,7 @@ async function getPlans(req, res) {
     interval: p.interval,
     features: p.features,
     limits: p.limits,
+    modules: p.modules,
   }));
   return res.json({ plans });
 }
