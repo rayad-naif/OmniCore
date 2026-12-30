@@ -487,6 +487,7 @@ async function insertBooking({
   createdBy,
   force = false,
   notes = '',
+  visitorId: knownVisitorId = null,
 }) {
   const end = new Date(start.getTime() + cal.duration_min * MIN);
   const client = await pool.connect();
@@ -508,12 +509,9 @@ async function insertBooking({
       if (clash.length)
         throw httpError(409, 'That time was just taken. Please pick another.');
     }
-    const visitorId = await upsertContact(
-      client,
-      cal.tenant_id,
-      cal.brand_id,
-      guest,
-    );
+    const visitorId =
+      knownVisitorId ||
+      (await upsertContact(client, cal.tenant_id, cal.brand_id, guest));
     const location = await locationFor(cal, agentId, guest.phone);
     const { rows } = await client.query(
       `INSERT INTO appointments (tenant_id, calendar_id, agent_id, visitor_id, title, guest_name,
@@ -582,6 +580,46 @@ async function bookPublic(slug, body) {
     start,
     guest,
     source: 'booking_page',
+  });
+  notify(appt, 'booked').catch((err) =>
+    logger.warn({ err: err.message }, 'appointment_email_failed'),
+  );
+  return appt;
+}
+
+/**
+ * The AI phone agent books for a caller. Like a public booking the time must
+ * be open, but callers rarely spell out an email address, so it is optional.
+ */
+async function bookByPhone(tenantId, body) {
+  const cal = await getCalendar(tenantId, body.calendar_id);
+  if (!cal || !cal.active)
+    throw httpError(400, 'The booking calendar is not available');
+  const start = new Date(body.start);
+  if (Number.isNaN(start.getTime())) throw httpError(400, 'Pick a time');
+  const { byAgent } = await calendarSlots(
+    cal,
+    new Date(start.getTime() - MIN),
+    new Date(start.getTime() + MIN),
+  );
+  const candidates = byAgent.get(start.toISOString()) || [];
+  if (!candidates.length)
+    throw httpError(409, 'That time is no longer available');
+  const mail = String(body.email || '').trim();
+  const appt = await insertBooking({
+    cal,
+    agentId: await pickAgent(candidates),
+    start,
+    guest: {
+      name: String(body.name || 'Caller').slice(0, 120),
+      email: EMAIL.test(mail) ? mail : '',
+      phone: String(body.phone || '').slice(0, 40),
+      timezone: t.isValidZone(body.timezone) ? body.timezone : '',
+      answers: {},
+    },
+    source: 'ai_call',
+    notes: String(body.notes || '').slice(0, 5000),
+    visitorId: body.visitor_id || null,
   });
   notify(appt, 'booked').catch((err) =>
     logger.warn({ err: err.message }, 'appointment_email_failed'),
@@ -898,21 +936,23 @@ ${cancelled ? '' : `<p><a href="${esc(manageUrl(appt))}">Reschedule or cancel</a
 </div>`;
   const transporter = email.buildTransporter(cfg);
   const from = { name: business, address: email.fromAddress(cfg) };
-  await transporter.sendMail({
-    from,
-    to: appt.guest_email,
-    subject: `${heading}: ${what}`,
-    html,
-    text: `${heading}\n${what} with ${business}\n${when}\n${appt.location ? `Where: ${appt.location}\n` : ''}${cancelled ? '' : `Reschedule or cancel: ${manageUrl(appt)}`}`,
-    icalEvent: { method: cancelled ? 'CANCEL' : 'REQUEST', content: ics },
-  });
+  // Bookings made by phone may have no guest email; staff still get theirs.
+  if (appt.guest_email)
+    await transporter.sendMail({
+      from,
+      to: appt.guest_email,
+      subject: `${heading}: ${what}`,
+      html,
+      text: `${heading}\n${what} with ${business}\n${when}\n${appt.location ? `Where: ${appt.location}\n` : ''}${cancelled ? '' : `Reschedule or cancel: ${manageUrl(appt)}`}`,
+      icalEvent: { method: cancelled ? 'CANCEL' : 'REQUEST', content: ics },
+    });
   if (info.agent_email && kind !== 'reminder') {
     const staffWhen = fmtWhen(appt.starts_at, info.agent_tz);
     await transporter.sendMail({
       from,
       to: info.agent_email,
       subject: `${cancelled ? 'Cancelled' : kind === 'rescheduled' ? 'Moved' : 'New booking'}: ${what} with ${appt.guest_name}`,
-      text: `${appt.guest_name} <${appt.guest_email}>${appt.guest_phone ? `, ${appt.guest_phone}` : ''}\n${staffWhen}\n${appt.location || ''}`,
+      text: `${appt.guest_name}${appt.guest_email ? ` <${appt.guest_email}>` : ''}${appt.guest_phone ? `, ${appt.guest_phone}` : ''}\n${staffWhen}\n${appt.location || ''}`,
       icalEvent: { method: cancelled ? 'CANCEL' : 'REQUEST', content: ics },
     });
   }
@@ -934,6 +974,7 @@ module.exports = {
   publicCalendar,
   publicView,
   bookPublic,
+  bookByPhone,
   createAppointment,
   listAppointments,
   appointmentById,

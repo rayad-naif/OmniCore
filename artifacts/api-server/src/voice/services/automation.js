@@ -1,13 +1,14 @@
 'use strict';
 /* Revenue features on top of the call center:
 
-   Speed-to-lead   A HighLevel workflow ("Custom Webhook" action) posts a new
-                   lead to /hooks/lead/:locationId/:key and the Outbound agent
-                   calls them back within seconds, inside calling hours, with
+   Speed-to-lead   A workflow step ("Call with the AI agent"), or any other tool
+                   posting to /hooks/lead/:locationId/:key, sends a new lead and
+                   the Outbound agent calls them back within seconds, inside
+                   calling hours, with
                    retries for no-answer / voicemail, a daily cap, 24h de-dupe
                    and Do-Not-Call respect.
-   SMS follow-up   After each call, a text through the client's HighLevel
-                   phone: booking confirmation, missed call, lead nurture,
+   SMS follow-up   After each call, a text through the workspace's SMS number
+                   (it shows in the inbox): booking confirmation, missed call, lead nurture,
                    ticket received.
    Live alerts     Keywords said by the caller, low QA scores, negative
                    sentiment and grader flags raise alerts in the Command Deck. */
@@ -194,15 +195,14 @@ function createAutomation(ctx) {
     if (!o.enabled)
       return {
         status: 409,
-        error: 'Speed-to-lead is turned off for this client',
+        error: 'Speed-to-lead is turned off in AI Call Center → Setup',
       };
     const b = body || {};
     const cd = b.customData || b.custom_data || {};
     const phone = e164(
       b.phone || b.phone_number || (b.contact && b.contact.phone) || cd.phone,
     );
-    if (!phone)
-      return { status: 400, error: 'No valid phone number in the webhook' };
+    if (!phone) return { status: 400, error: 'No valid phone number' };
     const name = String(
       b.first_name ||
         b.firstName ||
@@ -261,6 +261,33 @@ function createAutomation(ctx) {
     };
   }
 
+  /** The workflow step "Call with the AI agent". Returns { ok, detail }. */
+  async function callContact(tenantId, contact) {
+    const live = await store.find(
+      'deployments',
+      { tenantId: String(tenantId), status: 'live' },
+      { limit: 1 },
+    );
+    const dep = live[0];
+    const account = dep && (await store.get('agencies', dep.companyId));
+    if (!account || account.status !== 'active')
+      return { ok: false, detail: 'The AI call center is not live' };
+    const r = await receiveLead(dep, contact);
+    if (r.error) return { ok: false, detail: r.error };
+    if (r.duplicate)
+      return { ok: false, detail: 'Already called in the last 24 hours' };
+    if (r.callNow) await placeCall(r.lead._id);
+    const lead = await store.get('leads', r.lead._id);
+    if (lead.status === 'skipped') return { ok: false, detail: lead.reason };
+    return {
+      ok: true,
+      detail:
+        lead.status === 'calling'
+          ? `Calling ${lead.phone}`
+          : `Call queued for ${lead.phone}`,
+    };
+  }
+
   async function placeCall(leadId) {
     const lead = await store.get('leads', leadId);
     if (!lead || lead.status !== 'queued') return null;
@@ -311,16 +338,22 @@ function createAutomation(ctx) {
         reason: 'Daily call cap reached',
       });
     }
-    // Respect Do Not Call on the HighLevel contact.
-    if (lead.contactId) {
-      try {
-        const api = await agencySvc.locationApi(agency, dep._id);
-        const c = await api.getContact(lead.contactId);
-        if (c && (c.dnd || (c.tags || []).includes('ai-do-not-call')))
-          return finish('skipped', 'Contact is Do Not Disturb');
-      } catch {
-        /* lookup is best effort */
-      }
+    // Never call without being able to check the Do Not Call list first.
+    try {
+      const crm = await agencySvc.crmFor(dep);
+      if (await crm.isDoNotCall(lead.phone))
+        return finish('skipped', 'On the Do Not Call list');
+    } catch (e) {
+      await store.log(
+        dep.companyId,
+        'lead.call_error',
+        'Do Not Call check failed: ' + e.message.slice(0, 150),
+        { locationId: dep._id, leadId },
+      );
+      return store.patch('leads', leadId, {
+        nextAt: new Date(Date.now() + 5 * 60e3).toISOString(),
+        reason: 'Could not check the Do Not Call list',
+      });
     }
 
     // Claim the lead before calling so two sweeps never double-dial.
@@ -451,7 +484,7 @@ function createAutomation(ctx) {
     return null;
   }
 
-  async function sendFollowUp(agency, dep, call, g, contactId) {
+  async function sendFollowUp(dep, call, g, contactId) {
     const f = dep.followUp;
     if (!f || !f.enabled || !contactId) return '';
     const key = pickTemplate(call, g);
@@ -473,8 +506,10 @@ function createAutomation(ctx) {
             })
           : 'your appointment',
     });
-    const api = await agencySvc.locationApi(agency, dep._id);
-    await api.sendSms(contactId, message);
+    const crm = await agencySvc.crmFor(dep);
+    if (await crm.isDoNotCall((call.customer && call.customer.number) || ''))
+      return '';
+    await crm.sendSms(contactId, message);
     await store.log(
       dep.companyId,
       'sms.sent',
@@ -535,6 +570,7 @@ function createAutomation(ctx) {
 
   return {
     receiveLead,
+    callContact,
     placeCall,
     leadCallEnded,
     processDueLeads,

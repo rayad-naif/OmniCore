@@ -26,7 +26,14 @@ function fmtSlot(iso, tz) {
   });
 }
 
-const { contactSource } = require('./qa');
+const time = require('../../calendars/time');
+
+const digits = (v) => String(v || '').replace(/\D/g, '');
+/** The business's time zone; settings are typed by hand, so check it. */
+const zoneOf = (agent) =>
+  time.isValidZone(agent && agent.timezone)
+    ? agent.timezone
+    : 'America/New_York';
 
 function createToolService(ctx) {
   const { store, agencySvc } = ctx;
@@ -34,94 +41,88 @@ function createToolService(ctx) {
   const handlers = {
     async check_availability(args, env) {
       const a = env.dep.agent || {};
-      if (!a.calendarId)
+      if (!a.calendarId || !(await env.crm.calendar(a.calendarId)))
         return "No booking calendar is connected. Collect the caller's preferred times and tell them the office will confirm.";
+      const tz = zoneOf(a);
       const days = Math.min(14, Math.max(1, Number(args.days) || 5));
-      let start = args.from_date
-        ? Date.parse(args.from_date + 'T00:00:00Z')
+      let start = /^\d{4}-\d{2}-\d{2}$/.test(args.from_date || '')
+        ? time.zonedToUtc(args.from_date, '00:00', tz).getTime()
         : Date.now();
       if (!Number.isFinite(start) || start < Date.now()) start = Date.now();
-      const r = await env.api.freeSlots(
+      const slots = await env.crm.freeSlots(
         a.calendarId,
-        start,
-        start + days * 86400e3,
-        a.timezone,
+        new Date(start),
+        new Date(start + days * 86400e3),
       );
-      const slots = [];
-      Object.keys(r || {})
-        .filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k))
-        .sort()
-        .forEach((day) => {
-          (r[day].slots || []).forEach((s) => slots.push(s));
-        });
       if (!slots.length)
         return 'There are no open times in the next ' + days + ' days.';
       // Offer a spread: first few slots of up to 3 different days.
       const picked = [];
       const perDay = {};
       for (const s of slots) {
-        const day = s.slice(0, 10);
+        const day = time.dateIn(new Date(s), tz);
+        if (!perDay[day] && Object.keys(perDay).length >= 3) break;
         perDay[day] = (perDay[day] || 0) + 1;
-        if (perDay[day] <= 2 && Object.keys(perDay).length <= 3) picked.push(s);
-        if (picked.length >= 6) break;
+        if (perDay[day] <= 2) picked.push(s);
       }
       return (
         'Open times (use the exact ISO value when booking): ' +
-        picked.map((s) => fmtSlot(s, a.timezone) + ' [' + s + ']').join('; ')
+        picked.map((s) => fmtSlot(s, tz) + ' [' + s + ']').join('; ')
       );
     },
 
     async book_appointment(args, env) {
       const a = env.dep.agent || {};
-      if (!a.calendarId)
+      const tz = zoneOf(a);
+      if (!a.calendarId || !(await env.crm.calendar(a.calendarId)))
         return 'Booking is not available. Tell the caller the office will call to confirm the time.';
       if (!args.start_time || !Number.isFinite(Date.parse(args.start_time)))
         return 'That time is not valid. Run check_availability and use one of the exact times.';
-      const phone = (env.call.customer && env.call.customer.number) || '';
-      const [first, ...rest] = String(args.name || '')
-        .trim()
-        .split(/\s+/);
-      const contact = await env.api.upsertContact(
-        Object.assign(
-          {
-            locationId: env.dep._id,
-            phone,
-            firstName: first || undefined,
-            lastName: rest.join(' ') || undefined,
-            source: env.source,
-          },
-          args.email && /@/.test(args.email) ? { email: args.email } : {},
-          args.address ? { address1: String(args.address).slice(0, 200) } : {},
-        ),
-      );
-      const contactId = contact && (contact.id || contact._id);
-      const start = new Date(args.start_time);
-      const end = new Date(
-        start.getTime() + (a.appointmentMinutes || 60) * 60e3,
-      );
-      await env.api.bookAppointment({
-        calendarId: a.calendarId,
-        locationId: env.dep._id,
-        contactId,
-        startTime: args.start_time,
-        endTime: end.toISOString(),
-        title: (args.name || 'New customer') + ' - booked by AI',
-        appointmentStatus: 'confirmed',
-        address: args.address || undefined,
-        notes: args.notes || undefined,
-        toNotify: true,
+      const start = new Date(args.start_time).toISOString();
+      const done =
+        'Booked for ' + fmtSlot(start, tz) + '. Confirm this with the caller.';
+      // The voice service may send the same request twice.
+      if (env.call.booked && env.call.booked.at === start) return done;
+      const contact = await env.crm.upsertContact({
+        phone: (env.call.customer && env.call.customer.number) || '',
+        name: args.name || 'Caller',
+        email: args.email,
       });
+      let appt;
+      try {
+        appt = await env.crm.book({
+          calendarId: a.calendarId,
+          start,
+          contact,
+          name: args.name,
+          timezone: tz,
+          notes: [
+            'Booked by the AI phone agent.',
+            args.address
+              ? 'Address: ' + String(args.address).slice(0, 200)
+              : '',
+            args.notes ? String(args.notes).slice(0, 2000) : '',
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        });
+      } catch (e) {
+        if (e.status !== 409) throw e;
+        return 'That time is not open. Run check_availability again and offer one of the exact times.';
+      }
       await store.patch(
         'calls',
         env.call._id,
-        { booked: { at: args.start_time, contactId } },
+        {
+          booked: { at: start, contactId: contact.id, appointmentId: appt.id },
+        },
         { inc: { seq: 1 } },
       );
-      return (
-        'Booked for ' +
-        fmtSlot(args.start_time, a.timezone) +
-        '. Confirm this with the caller.'
-      );
+      return appt.status === 'pending'
+        ? 'Requested for ' +
+            fmtSlot(start, tz) +
+            '. Tell the caller the office will confirm it shortly.'
+        : done;
     },
 
     async lookup_customer(args, env) {
@@ -130,38 +131,34 @@ function createToolService(ctx) {
       ).trim();
       if (!phone)
         return 'No phone number to look up. Ask for the name and address on the account.';
-      const r = await env.api.raw('GET', '/contacts/search/duplicate', null, {
-        locationId: env.dep._id,
-        number: phone,
-      });
-      const c = r && r.contact;
+      const c = await env.crm.findByPhone(phone);
       if (!c)
         return 'No customer record found for that number. Ask for the name and address on the account.';
-      const name =
-        [c.firstName, c.lastName].filter(Boolean).join(' ') ||
-        c.contactName ||
-        'unknown name';
+      // Caller ID identifies the caller; a number they only say out loud does
+      // not, so don't read that person's details back.
+      const own =
+        digits(phone) === digits(env.call.customer && env.call.customer.number);
+      if (!own)
+        return 'There is a customer record for that number. Ask the caller for the name on it, and do not share any details from it.';
+      const next = await env.crm.nextAppointment(c.id);
       return (
         'Found customer ' +
-        name +
-        (c.address1 ? ', address ' + c.address1 : '') +
+        (c.name && c.name !== c.phone ? c.name : 'without a name on file') +
         (c.tags && c.tags.length
           ? '. Tags: ' + c.tags.slice(0, 5).join(', ')
           : '') +
+        (next
+          ? '. Next appointment: ' +
+            (next.calendar_name ? next.calendar_name + ' on ' : '') +
+            fmtSlot(next.starts_at, zoneOf(env.dep.agent))
+          : '. No upcoming appointment') +
         '.'
       );
     },
 
     async mark_do_not_call(args, env) {
       const phone = (env.call.customer && env.call.customer.number) || '';
-      const contact = await env.api.upsertContact({
-        locationId: env.dep._id,
-        phone,
-        source: env.source,
-      });
-      const contactId = contact && (contact.id || contact._id);
-      await env.api.setDnd(contactId).catch(() => {});
-      await env.api.addTags(contactId, ['ai-do-not-call']).catch(() => {});
+      await env.crm.markDoNotCall(phone);
       await store.log(env.dep.companyId, 'lead.do_not_call', phone, {
         locationId: env.dep._id,
       });
@@ -169,28 +166,24 @@ function createToolService(ctx) {
     },
 
     async create_support_ticket(args, env) {
-      const phone = (env.call.customer && env.call.customer.number) || '';
-      const contact = await env.api.upsertContact({
-        locationId: env.dep._id,
-        phone,
-        source: env.source,
-      });
-      const contactId = contact && (contact.id || contact._id);
       const urgency = ['low', 'normal', 'high', 'emergency'].includes(
         args.urgency,
       )
         ? args.urgency
         : 'normal';
-      await env.api.addNote(
-        contactId,
-        '🎫 Support ticket from AI call (' +
-          urgency +
-          ')\n' +
-          String(args.issue || '').slice(0, 3000),
-      );
-      await env.api
-        .addTags(contactId, ['ai-support-ticket', 'urgency-' + urgency])
-        .catch(() => {});
+      const contact = await env.crm.upsertContact({
+        phone: (env.call.customer && env.call.customer.number) || '',
+        name: env.call.customer?.number ? '' : 'Caller (hidden number)',
+      });
+      await env.crm.createTicket({
+        contactId: contact.id,
+        issue: args.issue,
+        urgency,
+      });
+      await env.crm.addTags(contact.id, [
+        'ai-support-ticket',
+        'urgency-' + urgency,
+      ]);
       await store.patch(
         'calls',
         env.call._id,
@@ -209,14 +202,13 @@ function createToolService(ctx) {
   // Returns Vapi's expected { results: [{ toolCallId, result }] }.
   async function handle(dep, msg) {
     const list = msg.toolCallList || msg.toolWithToolCallList || [];
-    const agency = await store.get('agencies', dep.companyId);
     const call = (msg.call &&
       msg.call.id &&
       (await store.get('calls', msg.call.id))) || {
       _id: msg.call && msg.call.id,
       customer: (msg.call && msg.call.customer) || {},
     };
-    let api = null;
+    let crm = null;
     const results = [];
     for (const item of list) {
       const tc = item.toolCall || item;
@@ -228,12 +220,11 @@ function createToolService(ctx) {
       try {
         if (!h) result = 'Unknown tool ' + name;
         else {
-          if (!api) api = await agencySvc.locationApi(agency, dep._id);
+          if (!crm) crm = await agencySvc.crmFor(dep);
           result = await h(parseArgs(fn.arguments || tc.arguments), {
             dep,
             call,
-            api,
-            source: contactSource(agency),
+            crm,
           });
         }
       } catch (e) {

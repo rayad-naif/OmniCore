@@ -1561,6 +1561,14 @@ function ContactsTab({
       stage_name: string;
       pipeline_name: string;
     })[];
+    calls: {
+      id: string;
+      created_at: string;
+      direction: string;
+      duration_sec: number | null;
+      outcome: string | null;
+      summary: string;
+    }[];
   } | null>(null);
   const loadTags = useCallback(
     () =>
@@ -1692,6 +1700,28 @@ function ContactsTab({
               <li className="text-sm text-slate-400">No deals yet.</li>
             )}
           </ul>
+          {open.calls.length > 0 && (
+            <>
+              <p className="mb-1 mt-4 text-xs font-semibold uppercase text-slate-500">
+                AI calls
+              </p>
+              <ul className="space-y-2">
+                {open.calls.map((c) => (
+                  <li key={c.id}>
+                    <p className="text-xs text-slate-500">
+                      {new Date(c.created_at).toLocaleString()} · {c.direction}
+                      {c.duration_sec != null &&
+                        ` · ${Math.max(1, Math.round(c.duration_sec / 60))} min`}
+                      {c.outcome && ` · ${c.outcome.replace(/_/g, ' ')}`}
+                    </p>
+                    {c.summary && (
+                      <p className="text-sm text-slate-800">{c.summary}</p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </aside>
       )}
     </div>

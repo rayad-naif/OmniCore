@@ -209,19 +209,33 @@ function systemPrompt(role, a) {
     .join('\n\n');
 }
 
+/* Several US states need everyone on a call to know it is recorded, so the
+   first thing said mentions it unless the greeting already does. */
+function recordingNotice(a, greeting) {
+  if (a.recordCalls === false || /record|grab/i.test(greeting)) return '';
+  return a.language === 'es'
+    ? 'Esta llamada puede ser grabada. '
+    : 'This call may be recorded. ';
+}
+
 function firstMessage(role, a) {
-  if (role === 'receptionist')
+  if (role === 'receptionist') {
+    if (a.greeting) return recordingNotice(a, a.greeting) + a.greeting;
     return (
-      a.greeting ||
       'Thanks for calling ' +
-        (a.businessName || 'us') +
-        ', this is the virtual assistant. Who do I have the pleasure of speaking with?'
+      (a.businessName || 'us') +
+      ', this is the virtual assistant. ' +
+      recordingNotice(a, '') +
+      'Who do I have the pleasure of speaking with?'
     );
+  }
   if (role === 'outbound')
     return (
-      'Hi, is this {{name}}? This is the virtual assistant from ' +
+      'Hi, this is the virtual assistant from ' +
       (a.businessName || 'our office') +
-      ', returning your request from a few minutes ago.'
+      ', returning your request from a few minutes ago. ' +
+      recordingNotice(a, '') +
+      'Is this {{name}}?'
     );
   return ''; // handoff members continue the conversation
 }
@@ -297,7 +311,7 @@ function toolsFor(role, a, server) {
     tools.push(
       functionTool(
         'lookup_customer',
-        'Look up the caller in the CRM by phone number.',
+        'Look up the caller and their next appointment by phone number.',
         {
           phone: {
             type: 'string',
@@ -461,5 +475,6 @@ module.exports = {
   buildAssistant,
   buildSquad,
   memberName,
+  firstMessage,
   toolsFor,
 };

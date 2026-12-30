@@ -11,6 +11,12 @@ const { randomToken } = require('../security');
 const MAX_LINES = 600;
 const ACTIVE = ['queued', 'ringing', 'in-progress', 'forwarding'];
 
+/** Call length when the report leaves it out; minutes are counted from it. */
+function secondsBetween(from, to) {
+  const s = Math.round((Date.parse(to) - Date.parse(from)) / 1000);
+  return s >= 0 ? s : undefined;
+}
+
 function createCallService(ctx) {
   const { store, sec, vapi, cfg } = ctx; // ctx.automation is attached later
   const now = () => new Date().toISOString();
@@ -21,6 +27,7 @@ function createCallService(ctx) {
       _id: c.id,
       companyId: dep.companyId,
       locationId: dep._id,
+      tenantId: dep.tenantId || null,
       createdAt: c.createdAt || now(),
       status: c.status || 'in-progress',
       direction:
@@ -196,7 +203,7 @@ function createCallService(ctx) {
           durationSec:
             typeof msg.durationSeconds === 'number'
               ? Math.round(msg.durationSeconds)
-              : undefined,
+              : secondsBetween(msg.startedAt || doc.startedAt, msg.endedAt),
           fullTranscript: String(art.transcript || msg.transcript || '').slice(
             0,
             100000,

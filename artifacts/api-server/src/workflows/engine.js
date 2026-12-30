@@ -179,6 +179,24 @@ const ACTIONS = {
     );
     return ok(`Sent to ${vars.contact.phone}`);
   },
+  /** Speed-to-lead: the AI calls the contact, inside the call center's rules. */
+  async ai_call(run, c, vars) {
+    if (!vars.contact.phone) return skip('The contact has no phone number');
+    // Don't ring back someone the AI just spoke to because of that very call.
+    if (
+      run.context?.event === 'contact.created' &&
+      run.context?.source === 'phone'
+    )
+      return skip('This contact came from a phone call');
+    const { getVoiceContext } = require('../voice/context');
+    const r = await getVoiceContext().automation.callContact(run.tenant_id, {
+      phone: vars.contact.phone,
+      name: vars.contact.first_name === 'there' ? '' : vars.contact.name,
+      interest: render(c.interest || '', vars) || 'your request',
+      contactId: run.visitor_id,
+    });
+    return r.ok ? ok(r.detail) : skip(r.detail);
+  },
   async notify_staff(run, c, vars) {
     const to = await agentEmail(run.tenant_id, c.to, vars);
     if (!to)
