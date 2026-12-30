@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { AuthProvider } from './context/AuthContext';
 import './index.css';
 import App from './App';
-import { loadBranding } from './lib/branding';
+import { loadAnalytics, loadBranding } from './lib/branding';
 import { applyTheme, readThemePref } from './lib/theme';
 
 // Light/dark theme before the first paint.
@@ -13,6 +13,7 @@ const root = document.getElementById('root')!;
 // White-label branding (agency custom domains) is applied before first paint
 // when it arrives quickly; otherwise the default renders and updates in place.
 void loadBranding().finally(() => {
+  loadAnalytics();
   createRoot(root).render(
     <StrictMode>
       <AuthProvider>

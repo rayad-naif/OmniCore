@@ -15,7 +15,7 @@ const { sendNewVisitorMessageEmail } = require('./email.service');
 async function maybeGenerateSubject(conversationId, firstMessageBody) {
   try {
     const { rows } = await pool.query(
-      `SELECT subject FROM conversations WHERE id = $1`,
+      `SELECT subject, tenant_id FROM conversations WHERE id = $1`,
       [conversationId],
     );
     if (!rows[0] || rows[0].subject) return; // already has a subject
@@ -29,9 +29,10 @@ async function maybeGenerateSubject(conversationId, firstMessageBody) {
         return null;
       }
     })();
-    if (genAI?.rephraseText && process.env.GEMINI_API_KEY) {
+    if (genAI?.rephraseText) {
       try {
         const raw = await genAI.rephraseText({
+          tenantId: rows[0].tenant_id,
           draft: `Summarise this customer support message in one short title (max 8 words, no quotes, no full stop): "${firstMessageBody}"`,
           tone: 'concise',
         });

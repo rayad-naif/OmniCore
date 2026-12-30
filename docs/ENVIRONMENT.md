@@ -119,19 +119,31 @@ Outbound SMTP is not an environment variable: set it in **Super Admin → Platfo
 
 ## 7a. AI assistant and agencies (white-label)
 
-| Variable               | Default            | Notes                                                                                                                                                               |
-| ---------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `COPILOT_MODEL`        | `gemini-2.5-flash` | Model for the built-in assistant on the platform key (`GEMINI_API_KEY`). Agencies can use their own provider and key instead (Agency → AI provider).                |
-| `COPILOT_DAILY_LIMIT`  | `300`              | Assistant messages per workspace per day (`0` = unlimited).                                                                                                         |
-| `CLOUDFLARE_API_TOKEN` | —                  | Optional. Token with _SSL and Certificates: Edit_ on the zone, to register agency custom domains with **Cloudflare for SaaS** so their TLS is issued automatically. |
-| `CLOUDFLARE_ZONE_ID`   | —                  | The zone of your platform domain (Cloudflare → domain → Overview → Zone ID).                                                                                        |
+| Variable                | Default            | Notes                                                                                                                                                               |
+| ----------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `COPILOT_MODEL`         | `gemini-2.5-flash` | Model for the built-in assistant on the platform key (`GEMINI_API_KEY`). Agencies can use their own provider and key instead (Agency → AI provider).                |
+| `COPILOT_DAILY_LIMIT`   | `300`              | Assistant messages per workspace per day (`0` = unlimited).                                                                                                         |
+| `CLOUDFLARE_API_TOKEN`  | —                  | Optional. Token with _SSL and Certificates: Edit_ on the zone, to register agency custom domains with **Cloudflare for SaaS** so their TLS is issued automatically. |
+| `CLOUDFLARE_ZONE_ID`    | —                  | The zone of your platform domain (Cloudflare → domain → Overview → Zone ID).                                                                                        |
+| `AGENCY_TLS`            | —                  | `server`: this server issues HTTPS certificates for agency domains with `deploy-agency-domains.sh`. Set by its `install` command.                                   |
+| `AGENCY_BILLING_WORKER` | on                 | `off` stops this process from creating agencies' recurring client invoices.                                                                                         |
 
 Agency custom domains: the agency adds `app.theiragency.com` under Agency → Domains,
 creates the CNAME (to your platform host) and TXT records shown, and clicks **Verify**.
 With the two Cloudflare variables set, the hostname is registered as a Cloudflare for
 SaaS custom hostname (enable _SSL/TLS → Custom Hostnames_ on the zone and set the
-fallback origin to your platform hostname once). Without them, issue a certificate for
-each agency hostname on the server (e.g. `sudo certbot --nginx -d app.theiragency.com`).
+fallback origin to your platform hostname once).
+
+Without Cloudflare, let the server do it. Start the updated API once (it creates the
+tables), then run this once and restart the API with its env file reloaded:
+
+```bash
+sudo ACME_EMAIL=ops@example.com ./deploy-agency-domains.sh install
+```
+
+A timer then checks every two minutes for verified domains, gets a Let's Encrypt
+certificate and adds an nginx site for each. `status` lists the domains and any problem.
+It only writes its own files (`zz-omnicore-agency-*.conf`), not the main site.
 
 ## 7b. AI Call Center (voice)
 

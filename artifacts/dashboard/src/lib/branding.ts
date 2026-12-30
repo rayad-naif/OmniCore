@@ -4,7 +4,9 @@ import { useSyncExternalStore } from 'react';
  * White-label branding for the dashboard. Loaded from /api/branding (resolved
  * by the request host, i.e. the agency's custom domain) before first render.
  * Applies title, favicon, brand colour (by re-pointing Tailwind's sky palette
- * CSS variables) and the agency's custom CSS.
+ * CSS variables) and the agency's custom CSS. The agency's JavaScript runs only
+ * on its own domain and only after sign-in, so it never sees a password typed
+ * into the sign-in form.
  */
 export interface Branding {
   appName: string;
@@ -21,6 +23,8 @@ export interface Branding {
   emailFromName?: string | null;
   customLinks?: { label: string; url: string; openIn: 'embed' | 'tab' }[];
   agencyId: string | null;
+  /** Version of the agency's script, only set on its own domain. */
+  customJs?: string | null;
 }
 
 export const DEFAULT_BRANDING: Branding = {
@@ -76,6 +80,14 @@ export function applyBranding(b: Branding) {
   ) {
     styleTag('omni-brand-palette', paletteCss(b.primaryColor));
   }
+  if (b.agencyId) {
+    document
+      .querySelector<HTMLLinkElement>('link[rel="manifest"]')
+      ?.setAttribute('href', '/api/branding/manifest.webmanifest');
+    document
+      .querySelector('meta[name="apple-mobile-web-app-title"]')
+      ?.setAttribute('content', b.appName);
+  }
   if (b.customCss) styleTag('omni-brand-custom', b.customCss);
   listeners.forEach((l) => l());
 }
@@ -111,6 +123,41 @@ export async function loadBrandingForUser(
   } catch {
     /* keep host branding */
   }
+}
+
+let customJsLoaded = false;
+
+/** Runs the agency's script once. Call only when someone is signed in. */
+export function loadCustomJs() {
+  if (!current.customJs || customJsLoaded) return;
+  customJsLoaded = true;
+  const el = document.createElement('script');
+  el.src = `/api/branding/custom.js?v=${encodeURIComponent(current.customJs)}`;
+  el.async = true;
+  document.body.appendChild(el);
+}
+
+/** After sign-out: start again without the agency's script on the page. */
+export function dropCustomJs() {
+  if (customJsLoaded) window.location.reload();
+}
+
+/** Platform analytics stay off agency domains. */
+export function loadAnalytics(id = 'G-TBWE07TBFY') {
+  if (current.agencyId) return;
+  const w = window as unknown as { dataLayer: unknown[] };
+  w.dataLayer = w.dataLayer || [];
+  function gtag(..._args: unknown[]) {
+    // gtag.js only understands the arguments object, not an array.
+    // eslint-disable-next-line prefer-rest-params
+    w.dataLayer.push(arguments);
+  }
+  gtag('js', new Date());
+  gtag('config', id);
+  const el = document.createElement('script');
+  el.async = true;
+  el.src = `https://www.googletagmanager.com/gtag/js?id=${id}`;
+  document.head.appendChild(el);
 }
 
 export function getBranding(): Branding {

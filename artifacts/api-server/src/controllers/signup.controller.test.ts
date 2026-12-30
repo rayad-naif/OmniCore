@@ -18,6 +18,7 @@ const body = {
 
 describe('POST /signup', () => {
   let taken = false;
+  let agencyDomain = false;
   const query = vi.fn(async (sql: string, _params?: unknown[]) => {
     if (sql.startsWith('SELECT 1 FROM agents'))
       return { rows: taken ? [{}] : [] };
@@ -29,7 +30,12 @@ describe('POST /signup', () => {
 
   beforeEach(() => {
     taken = false;
+    agencyDomain = false;
     query.mockClear();
+    // Which agency, if any, the request's domain belongs to.
+    vi.spyOn(pool, 'query').mockImplementation(async () => ({
+      rows: agencyDomain ? [{ id: 'ag1', status: 'active' }] : [],
+    }));
     vi.spyOn(pool, 'connect').mockResolvedValue({ query, release: vi.fn() });
     vi.stubEnv('SUPER_ADMIN_EMAIL', 'owner@example.com');
   });
@@ -49,6 +55,16 @@ describe('POST /signup', () => {
     taken = true;
     await request(app).post('/signup').send(body).expect(409);
     expect(ran('INSERT INTO tenants')).toBeUndefined();
+  });
+
+  it("refuses signups on an agency's domain", async () => {
+    agencyDomain = true;
+    await request(app)
+      .post('/signup')
+      .set('Host', 'app.agency.example')
+      .send(body)
+      .expect(403);
+    expect(ran('INSERT INTO tenants')).toBeFalsy();
   });
 
   it('refuses the super admin email', async () => {

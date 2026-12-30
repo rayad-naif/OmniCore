@@ -5,6 +5,7 @@ const { asyncHandler } = require('../utils/errorUtils');
 const { currentTenantId } = require('../core/context');
 const { workspaceInfo } = require('../core/tenants');
 const {
+  hasAiKey,
   chatWithHR,
   generatePerformanceInsights,
   optimizePayroll,
@@ -91,7 +92,7 @@ router.get(
     res.json({
       success: true,
       data: {
-        aiEnabled: !!process.env.GEMINI_API_KEY && !!ws?.aiEnabled,
+        aiEnabled: !!ws?.aiEnabled && (await hasAiKey()),
         provider: 'Google Gemini',
         model: process.env.GEMINI_MODEL || 'gemini-flash-latest',
         features: {

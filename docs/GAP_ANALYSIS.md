@@ -7,33 +7,32 @@ Call Center work (November 2026).
 
 ## 1. What OmniCore has now
 
-| Area               | Status                                                                                                                                                                                                                          |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Inbox & tickets    | Live chat and email in one inbox, tickets, attachments, notes, canned replies, CSAT, contacts, PDF/CSV export                                                                                                                   |
-| AI                 | Gemini answers from the knowledge base with human handover; rephrase; summaries; built-in **AI assistant** that explains the product and performs tasks with approval (Gemini, or the agency's own OpenAI/Anthropic/Gemini key) |
-| AI Call Center     | Ported from the AI-Call-Center repo: AI receptionist/sales/support phone agents, Command Deck (listen, whisper, take over), QA grading, CRM sync, speed-to-lead, SMS follow-up, reports                                         |
-| Integrations       | GoHighLevel two-way app, signed webhooks, REST API v1, Slack/Teams/Discord, Zapier/Make/n8n                                                                                                                                     |
-| White-label        | Agencies with client workspaces, branding (name, logo, favicon, colours, login text, custom CSS, email sender, widget "powered by"), custom domains with DNS verification, custom menu links, own AI key                        |
-| Admin & compliance | Roles and per-feature permissions, detailed audit log (workspace and platform), super admin console                                                                                                                             |
-| Billing            | Paddle checkout, portal, webhooks, plan manager synced to Paddle, trials, grace periods                                                                                                                                         |
-| Hosting            | OCI + Cloudflare, Render, Vercel (frontends), Docker; full docs                                                                                                                                                                 |
+| Area               | Status                                                                                                                                                                                                                                                                                                         |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Inbox & tickets    | Live chat and email in one inbox, tickets, attachments, notes, canned replies, CSAT, contacts, PDF/CSV export                                                                                                                                                                                                  |
+| AI                 | Gemini answers from the knowledge base with human handover; rephrase; summaries; built-in **AI assistant** that explains the product and performs tasks with approval (Gemini, or the agency's own OpenAI/Anthropic/Gemini key)                                                                                |
+| AI Call Center     | Ported from the AI-Call-Center repo: AI receptionist/sales/support phone agents, Command Deck (listen, whisper, take over), QA grading, CRM sync, speed-to-lead, SMS follow-up, reports                                                                                                                        |
+| Integrations       | GoHighLevel two-way app, signed webhooks, REST API v1, Slack/Teams/Discord, Zapier/Make/n8n                                                                                                                                                                                                                    |
+| White-label        | Agencies with client workspaces, branding (name, logo, favicon, colours, login text, custom CSS, email sender, widget "powered by"), custom domains with DNS verification and automatic HTTPS, own plans and services billed to clients, custom JavaScript on the agency domain, custom menu links, own AI key |
+| Admin & compliance | Roles and per-feature permissions, detailed audit log (workspace and platform), super admin console                                                                                                                                                                                                            |
+| Billing            | Paddle checkout, portal, webhooks, plan manager synced to Paddle, trials, grace periods                                                                                                                                                                                                                        |
+| Hosting            | OCI + Cloudflare, Render, Vercel (frontends), Docker; full docs                                                                                                                                                                                                                                                |
 
 ## 2. Gaps for white-label reselling (GoHighLevel parity)
 
-| #   | Gap                                                                                                                                                                          | Why it matters                                             | Effort                        |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ----------------------------- |
-| W1  | **Agency rebilling (SaaS mode).** Agencies cannot charge their own clients through their own Paddle/Stripe account or set their own prices; client plans are platform plans. | The main way agencies make money from a reseller platform. | Large                         |
-| W2  | **Agency-defined plans and feature toggles** per client (e.g. turn the AI Call Center or integrations on per client). Today: platform plans plus limits.                     | Agencies package tiers for their market.                   | Medium                        |
-| W3  | **Snapshots / templates**: copy a configured workspace (knowledge base, canned replies, AI prompts, widget settings, voice setup) into new clients.                          | GHL's most-used agency feature; speeds onboarding.         | Medium                        |
-| W4  | **Sender email domain per agency.** Emails show the agency's name and links, but the From address is the platform's SMTP.                                                    | Deliverability and brand consistency.                      | Small                         |
-| W5  | **Per-workspace branding for direct customers** (non-agency) on their own domain.                                                                                            | Upsell for single businesses.                              | Small (reuse agency branding) |
-| W6  | **Developer apps / marketplace**: third parties register OAuth apps that agencies install (beyond API keys and webhooks).                                                    | "Build and integrate their own features" at scale.         | Large                         |
-| W7  | **Branded mobile app** for agents.                                                                                                                                           | GHL offers a white-label mobile app.                       | Large                         |
-| W8  | **Public help center** per brand on a custom domain (a `help_center_cname` column exists but is unused).                                                                     | Self-service deflection, SEO.                              | Medium                        |
+| #   | Gap                                                                                                                                                 | Why it matters                                     | Effort                        |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ----------------------------- |
+| W3  | **Snapshots / templates**: copy a configured workspace (knowledge base, canned replies, AI prompts, widget settings, voice setup) into new clients. | GHL's most-used agency feature; speeds onboarding. | Medium                        |
+| W4  | **Sender email domain per agency.** Emails show the agency's name and links, but the From address is the platform's SMTP.                           | Deliverability and brand consistency.              | Small                         |
+| W5  | **Per-workspace branding for direct customers** (non-agency) on their own domain.                                                                   | Upsell for single businesses.                      | Small (reuse agency branding) |
+| W6  | **Developer apps / marketplace**: third parties register OAuth apps that agencies install (beyond API keys and webhooks).                           | "Build and integrate their own features" at scale. | Large                         |
+| W7  | **Branded mobile app** for agents.                                                                                                                  | GHL offers a white-label mobile app.               | Large                         |
+| W8  | **Public help center** per brand on a custom domain (a `help_center_cname` column exists but is unused).                                            | Self-service deflection, SEO.                      | Medium                        |
 
-Deliberately **not** offered: custom JavaScript injection into the dashboard (security
-risk for every client of an agency). Custom CSS and embedded custom menu links cover
-most needs.
+Custom JavaScript runs only on an agency's own domain, after sign-in, and only agency
+owners can change it. It is never served on the platform domain, and platform admins
+cannot sign in on agency domains. Agency plans are paid invoice by invoice; automatic card
+charges are not offered yet.
 
 ## 3. Product gaps (helpdesk features)
 
@@ -70,7 +69,7 @@ most needs.
 
 1. Section 5 (security and honesty items) before any public launch.
 2. P1 automations + SLA, P2 tags/custom fields: the most-asked helpdesk features.
-3. W1–W3 (rebilling, agency plans, snapshots) to make the agency offer complete.
+3. W3 (snapshots) to make the agency offer complete.
 4. Next phases requested: native versions of the GoHighLevel apps (LEAF affiliates, LoyaltyLoop, App Package, Customizer) and the dashboard
    redesign.
 5. HR follow-ups: the expenses/earnings and finance pages of the HR app still use PKR and a

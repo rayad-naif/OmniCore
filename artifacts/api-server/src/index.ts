@@ -12,6 +12,7 @@ const { startRdnsWorker } = require('./rdns/scheduler');
 const { startStoresWorker } = require('./stores/worker');
 const { startCampaignWorker } = require('./campaigns/worker');
 const { startCalendarWorker } = require('./calendars/worker');
+const { startAgencyBillingWorker } = require('./lib/agencyBilling');
 const { getIo } = require('./services/socket.service');
 
 /**
@@ -91,6 +92,8 @@ server.listen(port, () => {
     .ensureSchema()
     .catch((err: unknown) => logger.error({ err }, 'channels_schema_failed'));
   startCalendarWorker();
+  // Agencies: invoices for their clients.
+  startAgencyBillingWorker();
   require('./workflows/service').startWorker();
   void startIntegrationWorkers().catch((err: unknown) =>
     logger.error({ err }, 'integration_workers_failed'),

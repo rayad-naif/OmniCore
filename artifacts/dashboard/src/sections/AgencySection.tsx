@@ -13,6 +13,18 @@ import {
 } from 'lucide-react';
 import type { AuthFetch } from './AuditLogSection';
 import { applyBranding, getBranding, type Branding } from '../lib/branding';
+import type { Offer } from '../lib/agencyOffers';
+import { AgencyOffers } from './AgencyOffers';
+import {
+  Banner,
+  card,
+  danger,
+  errorOf,
+  field,
+  ghost,
+  primary,
+  type Msg,
+} from './agencyUi';
 
 interface Agency {
   id: string;
@@ -23,11 +35,12 @@ interface Agency {
   active_domains: number;
   platform_host: string;
   branding: Branding;
+  overdue_lock_days: number | null;
 }
 interface Workspace {
   id: string;
   company_name: string;
-  plan: string | null;
+  offer_id: string | null;
   account_status: string;
   max_agents_allowed: number | null;
   max_brands_allowed: number | null;
@@ -46,32 +59,6 @@ interface Domain {
   dns: { type: string; name: string; value: string; purpose: string }[];
 }
 
-const btn =
-  'h-8 px-3 text-xs rounded-lg font-medium inline-flex items-center gap-1.5 disabled:opacity-50';
-const primary = `${btn} bg-sky-600 text-white hover:bg-sky-700`;
-const ghost = `${btn} border border-slate-200 bg-white text-slate-600 hover:bg-slate-50`;
-const danger = `${btn} border border-red-200 bg-white text-red-600 hover:bg-red-50`;
-const field =
-  'w-full h-9 px-3 text-sm border border-slate-200 rounded-lg bg-white';
-const card = 'bg-white border border-slate-200 rounded-xl p-5';
-type Msg = { ok: boolean; text: string } | null;
-
-async function errorOf(r: Response) {
-  const d = await r.json().catch(() => ({}));
-  return (d as { error?: string }).error || `HTTP ${r.status}`;
-}
-
-function Banner({ msg }: { msg: Msg }) {
-  if (!msg) return null;
-  return (
-    <div
-      className={`p-3 rounded-lg text-xs mb-4 ${msg.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}
-    >
-      {msg.text}
-    </div>
-  );
-}
-
 // ── Workspaces ──────────────────────────────────────────────────────────────
 function Workspaces({
   authFetch,
@@ -85,12 +72,18 @@ function Workspaces({
     company_name: '',
     admin_name: '',
     admin_email: '',
-    plan: 'starter',
+    offer_id: '',
   });
+  const [plans, setPlans] = useState<Offer[]>([]);
   const [msg, setMsg] = useState<Msg>(null);
   const load = useCallback(async () => {
     const r = await authFetch('/api/agency/workspaces');
     if (r.ok) setRows(await r.json());
+    const o = await authFetch('/api/agency/offers');
+    if (o.ok)
+      setPlans(
+        ((await o.json()).offers as Offer[]).filter((x) => x.kind === 'plan'),
+      );
   }, [authFetch]);
   useEffect(() => {
     void load();
@@ -115,8 +108,29 @@ function Workspaces({
       company_name: '',
       admin_name: '',
       admin_email: '',
-      plan: 'starter',
+      offer_id: '',
     });
+    void load();
+  }
+
+  async function setPlan(w: Workspace, offerId: string) {
+    const plan = plans.find((p) => p.id === offerId);
+    if (
+      !plan ||
+      !confirm(
+        `Move ${w.company_name} to ${plan.name}? If they already pay for a plan, the new price starts with their next invoice.`,
+      )
+    )
+      return;
+    const r = await authFetch(`/api/agency/workspaces/${w.id}/offers`, {
+      method: 'POST',
+      body: JSON.stringify({ offer_id: offerId }),
+    });
+    setMsg(
+      r.ok
+        ? { ok: true, text: `${w.company_name} is now on ${plan.name}.` }
+        : { ok: false, text: await errorOf(r) },
+    );
     void load();
   }
 
@@ -150,13 +164,16 @@ function Workspaces({
         />
         <select
           className={field}
-          value={form.plan}
-          onChange={(e) => setForm({ ...form, plan: e.target.value })}
+          value={form.offer_id}
+          onChange={(e) => setForm({ ...form, offer_id: e.target.value })}
           aria-label="Plan"
         >
-          <option value="free">Free</option>
-          <option value="starter">Starter</option>
-          <option value="growth">Growth</option>
+          <option value="">No plan (everything your plan includes)</option>
+          {plans.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
         </select>
         <input
           className={field}
@@ -181,7 +198,7 @@ function Workspaces({
         </div>
       </form>
       <div className={`${card} overflow-x-auto`}>
-        <table className="w-full text-xs">
+        <table className="w-full min-w-[640px] text-xs">
           <thead className="text-slate-400 text-left">
             <tr>
               <th className="py-1">Workspace</th>
@@ -209,13 +226,20 @@ function Workspaces({
                 <td className="pr-2">
                   <select
                     className="h-7 px-1 border border-slate-200 rounded"
-                    value={w.plan || 'free'}
-                    onChange={(e) => void patch(w.id, { plan: e.target.value })}
-                    aria-label="Plan"
+                    value={w.offer_id || ''}
+                    onChange={(e) => void setPlan(w, e.target.value)}
+                    aria-label={`Plan of ${w.company_name}`}
                   >
-                    <option value="free">free</option>
-                    <option value="starter">starter</option>
-                    <option value="growth">growth</option>
+                    {!plans.some((p) => p.id === w.offer_id) && (
+                      <option value={w.offer_id || ''}>
+                        {w.offer_id ? 'Old plan' : 'No plan'}
+                      </option>
+                    )}
+                    {plans.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
                   </select>
                 </td>
                 <td className="pr-2">{w.agents}</td>
@@ -450,7 +474,7 @@ function BrandingForm({
           )}
         </div>{' '}
         <label className="block text-xs text-slate-600">
-          Custom CSS (applied to your dashboard; no scripts)
+          Custom CSS (used on your own domain)
           <textarea
             className="w-full mt-1 h-32 p-2 text-xs font-mono border border-slate-200 rounded-lg"
             value={b.customCss || ''}
@@ -598,7 +622,11 @@ function Domains({
                     <CheckCircle2 size={11} className="inline" /> Active
                   </>
                 ) : (
-                  'Waiting for DNS'
+                  <>
+                    {d.status === 'issuing'
+                      ? 'Domain verified. Setting up HTTPS, which takes a few minutes'
+                      : 'Waiting for DNS'}
+                  </>
                 )}
                 {d.last_error ? (
                   <span className="text-slate-500"> · {d.last_error}</span>
@@ -606,7 +634,7 @@ function Domains({
               </p>
             </div>
             <div className="flex gap-1.5">
-              {d.status !== 'active' && (
+              {d.status === 'pending' && (
                 <button
                   className={primary}
                   disabled={busy === d.id}
@@ -736,8 +764,9 @@ function AiSettings({ authFetch }: { authFetch: AuthFetch }) {
     >
       <Banner msg={msg} />
       <p className="text-xs text-slate-600">
-        By default the built-in AI assistant uses the platform's Gemini. Add
-        your own key to use your preferred provider and pay for usage yourself.
+        Your clients' AI replies and assistant run on your own key, and you pay
+        your provider for the usage. Without a key, your clients have no AI and
+        their chats go to their team. Your own workspace works either way.
         {state?.config ? (
           <>
             {' '}
@@ -745,7 +774,7 @@ function AiSettings({ authFetch }: { authFetch: AuthFetch }) {
             {state.config.model} · key {state.config.apiKey}
           </>
         ) : (
-          ' Currently: platform default.'
+          ' No key added yet.'
         )}
       </p>
       <label className="block text-xs text-slate-600">
@@ -794,11 +823,14 @@ function AiSettings({ authFetch }: { authFetch: AuthFetch }) {
             className={danger}
             onClick={async () => {
               await authFetch('/api/agency/ai', { method: 'DELETE' });
-              setMsg({ ok: true, text: 'Back to the platform AI.' });
+              setMsg({
+                ok: true,
+                text: 'Key removed. Your clients no longer have AI.',
+              });
               void load();
             }}
           >
-            Use platform AI
+            Remove key
           </button>
         )}
       </div>
@@ -883,10 +915,60 @@ function Team({ authFetch }: { authFetch: AuthFetch }) {
   );
 }
 
+// ── Custom JavaScript ───────────────────────────────────────────────────────
+function CustomCode({ authFetch }: { authFetch: AuthFetch }) {
+  const [js, setJs] = useState('');
+  const [msg, setMsg] = useState<Msg>(null);
+  useEffect(() => {
+    void authFetch('/api/agency/custom-js').then(async (r) => {
+      if (r.ok) setJs((await r.json()).js);
+      else setMsg({ ok: false, text: await errorOf(r) });
+    });
+  }, [authFetch]);
+  return (
+    <form
+      className={`${card} space-y-3`}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const r = await authFetch('/api/agency/custom-js', {
+          method: 'PUT',
+          body: JSON.stringify({ js }),
+        });
+        setMsg(
+          r.ok
+            ? {
+                ok: true,
+                text: 'Saved. It runs the next time someone opens your domain.',
+              }
+            : { ok: false, text: await errorOf(r) },
+        );
+      }}
+    >
+      <Banner msg={msg} />
+      <p className="text-xs text-slate-600">
+        This script runs on your own domain, after your clients sign in. It can
+        see and do everything the signed-in person can, so only add code you
+        trust. Only agency owners can change it.
+      </p>
+      <textarea
+        className="w-full h-72 p-2 text-xs font-mono border border-slate-200 rounded-lg"
+        value={js}
+        onChange={(e) => setJs(e.target.value)}
+        spellCheck={false}
+        aria-label="Custom JavaScript"
+        placeholder="console.log('Hello from my agency');"
+      />
+      <button className={primary}>Save script</button>
+    </form>
+  );
+}
+
 // ── Section ─────────────────────────────────────────────────────────────────
 const TABS = [
   ['workspaces', 'Client workspaces'],
+  ['offers', 'Plans and services'],
   ['branding', 'Branding'],
+  ['code', 'Custom JavaScript'],
   ['domains', 'Domains'],
   ['ai', 'AI provider'],
   ['team', 'Agency team'],
@@ -933,7 +1015,9 @@ export function AgencySection({
         {agency && (
           <>
             <div className="flex flex-wrap gap-2 mb-5">
-              {TABS.map(([k, label]) => (
+              {TABS.filter(
+                ([k]) => k !== 'code' || agency.role === 'owner',
+              ).map(([k, label]) => (
                 <button
                   key={k}
                   onClick={() => setTab(k)}
@@ -946,6 +1030,13 @@ export function AgencySection({
             {tab === 'workspaces' && (
               <Workspaces authFetch={authFetch} onOpen={onOpenWorkspace} />
             )}
+            {tab === 'offers' && (
+              <AgencyOffers
+                authFetch={authFetch}
+                overdueLockDays={agency.overdue_lock_days}
+              />
+            )}
+            {tab === 'code' && <CustomCode authFetch={authFetch} />}
             {tab === 'branding' && (
               <BrandingForm
                 authFetch={authFetch}

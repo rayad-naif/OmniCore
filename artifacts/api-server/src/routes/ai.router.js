@@ -227,7 +227,11 @@ router.post('/rephrase', async (req, res, next) => {
       return res.status(400).json({ error: 'draft is required' });
     }
 
-    const rephrased = await rephraseText({ draft: draft.trim(), tone });
+    const rephrased = await rephraseText({
+      tenantId: req.agent.tenantId,
+      draft: draft.trim(),
+      tone,
+    });
     logger.info({ agentId: req.agent?.id }, 'ai_rephrase');
     return res.json({ rephrased });
   } catch (err) {

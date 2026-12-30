@@ -82,7 +82,9 @@ function ensureAgencySchema() {
             verified_at        TIMESTAMPTZ,
             created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
           );
+          ALTER TABLE agencies ADD COLUMN IF NOT EXISTS custom_js TEXT;
           ALTER TABLE tenants ADD COLUMN IF NOT EXISTS agency_id UUID;
+          ALTER TABLE tenants ADD COLUMN IF NOT EXISTS account_status TEXT NOT NULL DEFAULT 'active';
           CREATE INDEX IF NOT EXISTS idx_tenants_agency ON tenants (agency_id);
         `);
       } finally {
@@ -216,6 +218,8 @@ function platformHost() {
   }
 }
 
+// Suspended agencies are returned too: their clients keep seeing the agency's
+// brand (with a locked workspace), never the platform's.
 async function agencyForHost(host) {
   const h = normaliseHost(host);
   if (!h || h === platformHost()) return null;
@@ -223,9 +227,9 @@ async function agencyForHost(host) {
   if (hit && Date.now() - hit.at < HOST_TTL) return hit.agency;
   await ensureAgencySchema();
   const { rows } = await pool.query(
-    `SELECT a.id, a.name, a.branding, a.status
+    `SELECT a.id, a.name, a.branding, a.status, a.home_tenant_id, a.custom_js
        FROM agency_domains d JOIN agencies a ON a.id = d.agency_id
-      WHERE d.hostname = $1 AND d.status = 'active' AND a.status = 'active'`,
+      WHERE d.hostname = $1 AND d.status = 'active'`,
     [h],
   );
   const agency = rows[0] || null;
@@ -240,9 +244,56 @@ function clearHostCache() {
 /** Public branding for a request host (login page, dashboard shell, widget). */
 async function brandingForHost(host) {
   const agency = await agencyForHost(host);
-  return agency
-    ? { ...mergeBranding(agency.branding), agencyId: agency.id }
-    : { ...DEFAULT_BRANDING, agencyId: null };
+  if (!agency) return { ...DEFAULT_BRANDING, agencyId: null };
+  const js = agency.status === 'active' ? agency.custom_js : null;
+  return {
+    ...mergeBranding(agency.branding),
+    agencyId: agency.id,
+    // A version tag for /api/branding/custom.js, or null when there is no script.
+    customJs: js
+      ? crypto.createHash('sha256').update(js).digest('hex').slice(0, 12)
+      : null,
+  };
+}
+
+// ── Custom JavaScript ────────────────────────────────────────────────────────
+// Agency scripts run with the signed-in user's rights, so they are contained by
+// origin: the script is only ever served on the agency's own verified domain,
+// and only that agency's people can sign in there (hostAllowsAgent). It never
+// loads on the platform's domain, for other agencies, or for super admins.
+const MAX_JS = 50_000;
+
+function cleanCustomJs(value) {
+  const js = String(value ?? '');
+  if (js.length > MAX_JS)
+    throw Object.assign(
+      new Error(`Custom JavaScript can be up to ${MAX_JS / 1000} KB`),
+      { status: 400 },
+    );
+  return js.trim() ? js : null;
+}
+
+/** The script for a request host; null anywhere but an active agency domain. */
+async function customJsForHost(host) {
+  const agency = await agencyForHost(host);
+  return agency?.status === 'active' ? agency.custom_js || null : null;
+}
+
+/**
+ * Whether this person may have a session on this host. On an agency's domain:
+ * only its own staff and its clients' users, and never a platform super admin.
+ * Everyone may use the platform's own domain.
+ */
+async function hostAllowsAgent(host, { tenantId, isSuperAdmin }) {
+  const agency = await agencyForHost(host);
+  if (!agency) return true;
+  if (isSuperAdmin) return false;
+  if (tenantId === agency.home_tenant_id) return true;
+  const { rows } = await pool.query(
+    'SELECT 1 FROM tenants WHERE id = $1 AND agency_id = $2',
+    [tenantId, agency.id],
+  );
+  return rows.length > 0;
 }
 
 async function agencyForTenant(tenantId) {
@@ -250,8 +301,7 @@ async function agencyForTenant(tenantId) {
   await ensureAgencySchema();
   const { rows } = await pool.query(
     `SELECT a.* FROM agencies a
-      WHERE a.status = 'active'
-        AND (a.id = (SELECT agency_id FROM tenants WHERE id = $1) OR a.home_tenant_id = $1)
+      WHERE a.id = (SELECT agency_id FROM tenants WHERE id = $1) OR a.home_tenant_id = $1
       LIMIT 1`,
     [tenantId],
   );
@@ -370,6 +420,12 @@ function newVerificationToken() {
   return `omnicore-verify=${crypto.randomBytes(16).toString('hex')}`;
 }
 
+/**
+ * How a verified domain gets HTTPS. 'server': deploy-agency-domains.sh on this
+ * server issues the certificate, then marks the domain active.
+ */
+const tlsOnServer = () => process.env.AGENCY_TLS === 'server';
+
 /** Instructions shown to the agency for a pending domain. */
 function dnsInstructions(domain) {
   return [
@@ -459,11 +515,11 @@ async function verifyDomain(domainId, agencyId) {
   }
 
   const { rows: up } = await pool.query(
-    `UPDATE agency_domains SET status = 'active', verified_at = COALESCE(verified_at, NOW()),
+    `UPDATE agency_domains SET status = CASE WHEN status = 'active' THEN status ELSE $5 END, verified_at = COALESCE(verified_at, NOW()),
        cf_hostname_id = COALESCE($2, cf_hostname_id), last_error = $3,
        is_primary = is_primary OR NOT EXISTS (SELECT 1 FROM agency_domains WHERE agency_id = $4 AND status = 'active' AND id <> $1)
      WHERE id = $1 RETURNING *`,
-    [d.id, cfId, lastError, agencyId],
+    [d.id, cfId, lastError, agencyId, tlsOnServer() ? 'issuing' : 'active'],
   );
   clearHostCache();
   originCache.at = 0;
@@ -524,6 +580,10 @@ module.exports = {
   brandingForEmail,
   agencyForHost,
   agencyForTenant,
+  primaryDomain,
+  cleanCustomJs,
+  customJsForHost,
+  hostAllowsAgent,
   membershipFor,
   canAgencyAccessTenant,
   isAgencyOrigin,

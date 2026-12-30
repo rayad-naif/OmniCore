@@ -136,7 +136,13 @@ exports.login = asyncHandler(async (req, res, next) => {
     return next(new AppError('Please provide email and password', 400));
   }
 
-  const workspaces = await candidateWorkspaces(email, requested);
+  // On an agency's domain, only that agency's workspaces can be signed in to.
+  const { hostAllowsAgent } = require('../../lib/agencies');
+  const workspaces = [];
+  for (const ws of await candidateWorkspaces(email, requested)) {
+    if (await hostAllowsAgent(req.headers.host, { tenantId: ws.id }))
+      workspaces.push(ws);
+  }
   const matches = [];
   let locked = false;
 

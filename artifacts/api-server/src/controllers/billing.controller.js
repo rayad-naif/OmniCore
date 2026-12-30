@@ -109,11 +109,25 @@ function appBaseUrl(req) {
   return publicAppUrl(req);
 }
 
+/**
+ * Clients of an agency buy from their agency (see lib/agencyBilling.js): they
+ * must never see or be charged the platform's own prices.
+ */
+async function refuseAgencyClient(req) {
+  const { agencyOfClient } = require('../lib/agencyBilling');
+  if (await agencyOfClient(req.agent?.tenantId))
+    throw Object.assign(
+      new Error('Your plan is managed by your provider. See Billing.'),
+      { status: 403 },
+    );
+}
+
 // ─── GET /api/billing/plans ──────────────────────────────────────────────────
 // Self-serve, purchasable plans (excludes the Free plan), read from the
 // `billing_plans` source-of-truth table. Shapes each with a `priceId` so the
 // tenant billing grid and checkout can reuse the same payload.
 async function getPlans(req, res) {
+  await refuseAgencyClient(req);
   const plans = (await plansRepo.listSelfServePlans()).map((p) => ({
     plan: p.slug,
     name: p.name,
@@ -139,6 +153,7 @@ async function getPlans(req, res) {
 async function createCheckout(req, res) {
   const tenantId = req.agent?.tenantId;
   if (!tenantId) return res.status(401).json({ error: 'Unauthorized' });
+  await refuseAgencyClient(req);
 
   const plan = String(req.body?.plan || '')
     .trim()
@@ -186,6 +201,7 @@ async function createCheckout(req, res) {
  * Returns: { url }
  */
 async function getPortalUrl(req, res) {
+  await refuseAgencyClient(req);
   const tenantId = req.agent?.tenantId;
   const { rows } = await pool.query(
     'SELECT stripe_customer_id, paddle_customer_id FROM tenants WHERE id = $1',
@@ -202,6 +218,24 @@ async function getPortalUrl(req, res) {
 // ─── GET /api/billing/subscription ───────────────────────────────────────────
 async function getSubscription(req, res) {
   const tenantId = req.agent?.tenantId;
+  const { agencyOfClient, clientLock } = require('../lib/agencyBilling');
+  if (await agencyOfClient(tenantId)) {
+    const lockReason = await clientLock(tenantId);
+    return res.json({
+      customerId: null,
+      subscriptionId: null,
+      plan: null,
+      status: lockReason ? 'locked' : 'active',
+      gracePeriodEndsAt: null,
+      trialEndsAt: null,
+      lockState: lockReason ? 'locked' : null,
+      lockReason,
+      managedByAgency: true,
+      graceDaysLeft: 0,
+      provider: null,
+      currentPeriodEnd: null,
+    });
+  }
   const { rows } = await pool.query(
     `SELECT
        stripe_customer_id      AS "stripeCustomerId",

@@ -6,6 +6,8 @@
  * Resolution: an agency's own key (Agency → AI, encrypted) wins for every
  * workspace under that agency; otherwise the platform's Gemini key
  * (GEMINI_API_KEY) with COPILOT_MODEL (default gemini-2.5-flash).
+ * An agency's client workspaces never fall back to the platform's key: without
+ * the agency's own key they have no AI and their chats go to people.
  *
  * Every adapter implements:
  *   userMessage(text) → native message
@@ -48,6 +50,9 @@ async function resolveAiConfig(tenantId) {
         source: 'agency',
       };
     }
+  }
+  if (agency && agency.home_tenant_id !== tenantId) {
+    return { provider: 'gemini', model: null, apiKey: null, source: 'none' };
   }
   return {
     provider: 'gemini',

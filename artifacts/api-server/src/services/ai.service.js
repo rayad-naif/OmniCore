@@ -62,6 +62,37 @@ function assertAI() {
     );
 }
 
+/**
+ * One completion for a workspace: the agency's own provider and key when there
+ * is one, else the platform's Gemini. Returns null when the model declined.
+ */
+async function complete(tenantId, prompt, { maxOutputTokens, temperature }) {
+  const { resolveAiConfig, getProvider } = require('../lib/ai/providers');
+  const cfg = await resolveAiConfig(tenantId);
+  if (cfg.source === 'platform') {
+    assertAI();
+    const model = genAI.getGenerativeModel({ model: GENERATION_MODEL });
+    const result = await model.generateContent({
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { maxOutputTokens, temperature },
+    });
+    return result.response.text();
+  }
+  if (!cfg.apiKey)
+    throw Object.assign(new Error('AI is not set up for this workspace.'), {
+      status: 503,
+    });
+  const provider = getProvider(cfg.provider);
+  const out = await provider.turn({
+    apiKey: cfg.apiKey,
+    model: cfg.model,
+    system: 'Follow the instructions in the message exactly.',
+    messages: [provider.userMessage(prompt)],
+    tools: [],
+  });
+  return out.refused ? null : out.text;
+}
+
 function isAskingForHuman(text) {
   return HUMAN_REQUEST_PATTERNS.some((p) => p.test(text));
 }
@@ -176,8 +207,6 @@ async function handleInboundMessage({
   userMessage,
   io = null,
 }) {
-  assertAI();
-
   // 1. Fetch brand config (system prompt + bot settings from widget_config_json)
   const { rows: brandRows } = await pool.query(
     `SELECT ai_system_prompt, widget_config_json
@@ -260,13 +289,10 @@ async function handleInboundMessage({
     userMessage,
   });
 
-  const model = genAI.getGenerativeModel({ model: GENERATION_MODEL });
-  const result = await model.generateContent({
-    contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
-    generationConfig: { maxOutputTokens: MAX_OUTPUT_TOKENS, temperature: 0.3 },
+  const rawReply = await complete(tenantId, fullPrompt, {
+    maxOutputTokens: MAX_OUTPUT_TOKENS,
+    temperature: 0.3,
   });
-
-  const rawReply = result.response.text();
 
   // 7. Handover detection from model output
   if (isHandoverTriggered(rawReply)) {
@@ -443,29 +469,28 @@ async function triggerHandover({
 /**
  * rephraseText — rewrites an agent's draft for clarity and tone.
  */
-async function rephraseText({ draft, tone = 'professional and empathetic' }) {
-  assertAI();
-
+async function rephraseText({
+  tenantId,
+  draft,
+  tone = 'professional and empathetic',
+}) {
   const prompt = `You are an expert customer support communication coach.
 Rewrite the following draft reply in a ${tone} tone.
 Keep the core meaning identical. Return ONLY the rewritten text — no commentary, no quotes.
 
 Draft: ${draft}`;
 
-  const model = genAI.getGenerativeModel({ model: GENERATION_MODEL });
-  const result = await model.generateContent({
-    contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    generationConfig: { maxOutputTokens: MAX_OUTPUT_TOKENS, temperature: 0.5 },
+  const text = await complete(tenantId, prompt, {
+    maxOutputTokens: MAX_OUTPUT_TOKENS,
+    temperature: 0.5,
   });
-  return result.response.text().trim();
+  return text?.trim() || draft;
 }
 
 /**
  * summariseThread — concise private summary for the taking-over agent.
  */
-async function summariseThread({ conversationId, messages }) {
-  assertAI();
-
+async function summariseThread({ tenantId, conversationId, messages }) {
   if (!messages?.length) return '';
 
   const transcript = messages
@@ -483,12 +508,12 @@ Return ONLY the bullet-point summary.
 Transcript:
 ${transcript}`;
 
-  const model = genAI.getGenerativeModel({ model: GENERATION_MODEL });
-  const result = await model.generateContent({
-    contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    generationConfig: { maxOutputTokens: 1024, temperature: 0.3 },
+  const text = await complete(tenantId, prompt, {
+    maxOutputTokens: 1024,
+    temperature: 0.3,
   });
-  const summary = result.response.text().trim();
+  const summary = text?.trim();
+  if (!summary) return '';
 
   await pool.query(
     `INSERT INTO messages (conversation_id, sender_type, message_body, is_internal_note)
@@ -630,27 +655,19 @@ async function summarizeForVisitor(conversationId) {
     (firstCustomer ? firstCustomer.message_body : rows[0].message_body) || '';
   const fallback = base.length > 280 ? base.slice(0, 277) + '…' : base;
 
-  if (!genAI) return fallback;
   try {
-    const model = genAI.getGenerativeModel({ model: GENERATION_MODEL });
-    const result = await model.generateContent({
-      contents: [
-        {
-          role: 'user',
-          parts: [
-            {
-              text:
-                `Summarise this customer support conversation for the customer's own records. ` +
-                `Write 2-4 short, plain-language sentences describing what they asked about and what was discussed or resolved. ` +
-                `Address it neutrally (no greeting, no sign-off, do not invent details).\n\nConversation:\n${transcript}`,
-            },
-          ],
-        },
-      ],
-      generationConfig: { maxOutputTokens: 512, temperature: 0.3 },
-    });
-    const text = result?.response?.text?.()?.trim();
-    return text || fallback;
+    const { rows: conv } = await pool.query(
+      'SELECT tenant_id FROM conversations WHERE id = $1',
+      [conversationId],
+    );
+    const text = await complete(
+      conv[0]?.tenant_id,
+      `Summarise this customer support conversation for the customer's own records. ` +
+        `Write 2-4 short, plain-language sentences describing what they asked about and what was discussed or resolved. ` +
+        `Address it neutrally (no greeting, no sign-off, do not invent details).\n\nConversation:\n${transcript}`,
+      { maxOutputTokens: 512, temperature: 0.3 },
+    );
+    return text?.trim() || fallback;
   } catch {
     return fallback;
   }
