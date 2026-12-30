@@ -22,4 +22,6 @@ const PerformanceBonusSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+PerformanceBonusSchema.index({ employee: 1, year: 1, month: 1 });
+
 module.exports = mongoose.model('PerformanceBonus', PerformanceBonusSchema);
