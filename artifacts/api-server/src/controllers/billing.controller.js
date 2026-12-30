@@ -168,11 +168,9 @@ async function createCheckout(req, res) {
   // Already subscribed: change that subscription instead of adding a second.
   if (tenant.paddle_subscription_id) {
     if (!paddlePriceId)
-      return res
-        .status(503)
-        .json({
-          error: 'This plan is not ready to buy yet. Please contact us.',
-        });
+      return res.status(503).json({
+        error: 'This plan is not ready to buy yet. Please contact us.',
+      });
     const change = await changePlan({
       subscriptionId: tenant.paddle_subscription_id,
       priceId: paddlePriceId,
