@@ -12,7 +12,6 @@ import {
   RefreshCw,
   Rocket,
   Save,
-  Settings2,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -54,7 +53,7 @@ interface Step {
   key: string;
   label: string;
   status: string;
-  error?: string;
+  detail?: string;
 }
 interface Deployment {
   locationId: string;
@@ -87,7 +86,7 @@ interface Overview {
     status: Record<string, { ok: boolean; detail: string }>;
   };
   setup: { takeoverNumber: string; browserCalling: boolean };
-  ghl: { locationId: string; name: string } | null;
+  workspaceName: string;
   deployment: Deployment | null;
   voices: string[];
   outcomes: string[];
@@ -741,8 +740,8 @@ function Leads({ authFetch }: { authFetch: AuthFetch }) {
           {rows.length === 0 && (
             <tr>
               <td colSpan={7} className="py-4 text-slate-400">
-                No speed-to-lead calls yet. Turn it on under Setup and add the
-                webhook to a HighLevel workflow.
+                No speed-to-lead calls yet. Turn it on under Setup, then add the
+                “Call with the AI agent” step to a workflow.
               </td>
             </tr>
           )}
@@ -929,7 +928,7 @@ function Setup({
   const [agent, setAgent] = useState<Record<string, unknown>>({
     ...ov.defaults.agent,
     ...(dep?.agent || {}),
-    businessName: (dep?.agent?.businessName as string) || ov.ghl?.name || '',
+    businessName: (dep?.agent?.businessName as string) || ov.workspaceName,
   });
   const [options, setOptions] = useState(
     dep?.options || { country: 'US', areaCode: '', useSubaccount: true },
@@ -978,11 +977,10 @@ function Setup({
     call<{ templates: typeof templates }>(authFetch, 'GET', '/templates')
       .then((d) => setTemplates(d.templates))
       .catch(() => {});
-    if (ov.ghl)
-      call<typeof crm>(authFetch, 'GET', '/crm')
-        .then(setCrm)
-        .catch(() => {});
-  }, [authFetch, ov.ghl]);
+    call<typeof crm>(authFetch, 'GET', '/crm')
+      .then(setCrm)
+      .catch((e) => setMsg({ ok: false, text: (e as Error).message }));
+  }, [authFetch]);
 
   const run = async (label: string, fn: () => Promise<unknown>, ok: string) => {
     setBusy(label);
@@ -1053,8 +1051,10 @@ function Setup({
           )}
         </h3>
         <p className="text-xs text-slate-500 mb-3">
-          Calls run on your own Twilio, Vapi and OpenAI accounts, so you pay
-          them directly. Keys are checked live and stored encrypted.
+          Calls run on your own Twilio (phone number) and Vapi (voice AI)
+          accounts, so you pay them directly. An OpenAI key is optional: without
+          one, Vapi adds the AI model to its own bill. Keys are checked live and
+          stored encrypted.
         </p>
         <div className="grid sm:grid-cols-2 gap-2 text-xs mb-3">
           {(['twilio', 'vapi', 'openai'] as const).map((p) => {
@@ -1067,7 +1067,9 @@ function Setup({
                     {st.detail}
                   </span>
                 ) : (
-                  <span className="text-slate-400">not set</span>
+                  <span className="text-slate-400">
+                    {p === 'openai' ? 'not set (optional)' : 'not set'}
+                  </span>
                 )}
               </p>
             );
@@ -1113,7 +1115,7 @@ function Setup({
             <input
               className={field}
               type="password"
-              placeholder={`OpenAI key ${ov.keys.openaiKey?.hint || ''}`}
+              placeholder={`OpenAI key (optional) ${ov.keys.openaiKey?.hint || ''}`}
               value={keys.openaiKey}
               onChange={(e) => setKeys({ ...keys, openaiKey: e.target.value })}
               autoComplete="off"
@@ -1174,6 +1176,11 @@ function Setup({
                 </option>
               ))}
             </select>
+            {crm && crm.calendars.length === 0 && (
+              <span className="block mt-1 text-[11px] text-slate-400">
+                Create one under Calendars so the AI can book.
+              </span>
+            )}
           </label>
           <label className="block text-xs text-slate-600">
             Voice
@@ -1237,11 +1244,11 @@ function Setup({
           3. CRM pipeline
         </h3>
         <p className="text-xs text-slate-500 mb-3">
-          After every call the AI grades it and updates the HighLevel contact.
-          Pick which stage each outcome moves the opportunity to.
+          Every caller is saved in Contacts with the call summary. Pick which
+          stage each outcome moves the caller’s deal to.
         </p>
         {!crm ? (
-          <p className="text-xs text-slate-400">Loading HighLevel pipelines…</p>
+          <p className="text-xs text-slate-400">Loading pipelines…</p>
         ) : (
           <>
             <select
@@ -1252,7 +1259,7 @@ function Setup({
               }
               aria-label="Pipeline"
             >
-              <option value="">Don't move opportunities</option>
+              <option value="">Don't create or move deals</option>
               {crm.pipelines.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -1393,8 +1400,9 @@ function Setup({
         )}
         {dep?.outbound?.webhookUrl && outbound.enabled && (
           <p className="text-[11px] text-slate-500 mb-3 break-all">
-            HighLevel workflow → Custom Webhook (POST):{' '}
-            <code>{dep.outbound.webhookUrl}</code>
+            In Workflows, add the step “Call with the AI agent” (for example
+            after “Site form submitted”). To send leads from another tool, POST
+            them to: <code>{dep.outbound.webhookUrl}</code>
           </p>
         )}
         <label className="flex items-start gap-2 text-xs text-slate-700 mb-2">
@@ -1404,7 +1412,7 @@ function Setup({
             onChange={(e) => setFollowUp(e.target.checked)}
           />{' '}
           Text a follow-up after each call (booking confirmation, missed call,
-          lead nurture) through the HighLevel number
+          lead nurture) from your SMS number (Campaigns → SMS providers)
         </label>
         <label className="block text-xs text-slate-600">
           Alert keywords (comma-separated)
@@ -1506,17 +1514,23 @@ function Setup({
                   className={
                     s.status === 'done'
                       ? 'text-emerald-600'
-                      : s.status === 'error'
+                      : s.status === 'failed'
                         ? 'text-red-600'
                         : s.status === 'skipped'
                           ? 'text-slate-400'
                           : 'text-slate-500'
                   }
                 >
-                  {s.status === 'done' ? '✓' : s.status === 'error' ? '✗' : '•'}
+                  {s.status === 'done'
+                    ? '✓'
+                    : s.status === 'failed'
+                      ? '✗'
+                      : '•'}
                 </span>
                 <span className="text-slate-700">{s.label}</span>
-                {s.error && <span className="text-red-600">{s.error}</span>}
+                {s.status === 'failed' && s.detail && (
+                  <span className="text-red-600">{s.detail}</span>
+                )}
               </li>
             ))}
           </ol>
@@ -1628,7 +1642,8 @@ export function VoiceSection({
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               AI receptionist, sales and support agents on your own phone
-              number, with live supervision, QA grading and HighLevel sync.
+              number, with live supervision, QA grading, and contacts, bookings
+              and deals saved in OmniCore.
               {ov?.deployment?.status === 'live' && (
                 <>
                   {' '}
@@ -1644,13 +1659,6 @@ export function VoiceSection({
         {err && (
           <div className="p-3 rounded-lg text-xs mb-4 bg-red-50 text-red-600">
             {err}
-          </div>
-        )}
-        {ov && !ov.ghl && (
-          <div className="p-4 rounded-xl mb-4 bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center gap-2">
-            <Settings2 size={14} /> Connect this workspace to GoHighLevel first
-            (Integrations → GoHighLevel). The call center books appointments and
-            updates contacts there.
           </div>
         )}
         {ov && (
@@ -1676,7 +1684,7 @@ export function VoiceSection({
             {tab === 'history' && <History authFetch={authFetch} />}
             {tab === 'leads' && <Leads authFetch={authFetch} />}
             {tab === 'reports' && <Reports authFetch={authFetch} />}
-            {tab === 'setup' && ov.ghl && (
+            {tab === 'setup' && (
               <Setup authFetch={authFetch} ov={ov} reload={load} />
             )}
           </>

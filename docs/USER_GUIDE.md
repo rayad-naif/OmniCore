@@ -119,18 +119,23 @@ _via AI assistant_.
 ## 8. AI Call Center (phone agents)
 
 An AI receptionist answers your business phone and hands callers to an AI **Sales**
-agent (quotes and booking into your HighLevel calendar) or **Support** agent
+agent (quotes and booking into your OmniCore calendar) or **Support** agent
 (existing customers, tickets), and can transfer to a person.
 
-**Set up** (admin): connect GoHighLevel under Integrations, then **AI Call Center → Setup**:
+It works on OmniCore's own contacts, calendars and pipelines, so no other CRM is needed.
 
-1. Add your Twilio, Vapi and OpenAI keys (you pay them directly; checked and encrypted).
+**Set up** (admin): create a booking calendar under **Calendars**, then open
+**AI Call Center → Setup**:
+
+1. Add your Twilio and Vapi keys (you pay them directly; checked and encrypted). An OpenAI
+   key is optional: without one, Vapi bills the AI model and OmniCore's own AI grades calls.
 2. Pick an industry template (HVAC, plumbing, roofing, dental, med spa, legal, real
    estate, solar) and adjust business details, services, FAQ, pricing, hours, voice and
    language (English, Spanish or automatic English/Spanish).
 3. Choose a booking calendar and which pipeline stage each call outcome moves to.
-4. Optional: speed-to-lead (paste the webhook into a HighLevel workflow so the AI calls
-   new leads back within seconds), SMS follow-up after calls, alert keywords.
+4. Optional: speed-to-lead (add the step **Call with the AI agent** to a workflow, for
+   example after _Site form submitted_, so the AI calls new leads back within seconds),
+   SMS follow-up after calls (needs an SMS number under Campaigns), alert keywords.
 5. **Deploy**. You get a local number; forward your business line to it, or test it.
 
 **Every day:**
@@ -143,7 +148,13 @@ agent (quotes and booking into your HighLevel calendar) or **Support** agent
 | Reports      | Calls, bookings, booking rate, estimated revenue, return on AI cost, staff hours saved; CSV export.                                                                                                                |
 
 After each call the AI grades it (score, sentiment, outcome, summary, next steps,
-coaching) and updates the HighLevel contact (fields, transcript note, tags, opportunity stage).
+coaching). The caller is saved in Contacts with the call summary and tags, their deal moves
+to the stage you chose, and support requests become tasks for the team.
+
+**Consent.** Only call people who agreed to be called by an AI voice; US law requires it.
+When recording is on, the AI says so at the start of the call. Anyone who asks not to be
+called goes on a Do Not Call list the AI always checks; add the tag `ai-do-not-call` to a
+contact to block calls yourself.
 
 ## 8a. HR (employees, attendance, leave, payroll, hiring)
 

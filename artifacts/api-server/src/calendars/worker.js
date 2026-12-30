@@ -74,6 +74,7 @@ async function tick() {
         if (
           !a ||
           !['pending', 'confirmed'].includes(a.status) ||
+          (row.channel === 'email' && !a.guest_email) ||
           new Date(a.starts_at) < new Date()
         ) {
           await pool.query(

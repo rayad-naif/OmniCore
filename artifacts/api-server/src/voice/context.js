@@ -6,10 +6,10 @@
  *   store      PostgreSQL document store (voice/store.js)
  *   sec        OmniCore's AES-256-GCM secret box
  *   agencySvc  OmniCore identity: a voice *account* is an OmniCore agency, or a
- *              direct-customer workspace; each deployment is one workspace,
- *              keyed by its connected GoHighLevel location id. CRM calls use
- *              OmniCore's GoHighLevel connections (auto-refreshed tokens).
- *   twilio / vapi / openai / ghl API clients (unchanged upstream modules)
+ *              direct-customer workspace; each deployment is one workspace.
+ *              Contacts, bookings, deals and texts are OmniCore's own
+ *              (voice/crm.js); no outside CRM is needed.
+ *   twilio / vapi / openai API clients (unchanged upstream modules)
  *
  * Provider callbacks (Vapi server URL, Twilio TwiML) use
  *   cfg.baseUrl = PUBLIC_APP_URL + '/api/voice'
@@ -22,7 +22,7 @@ const { createPgStore } = require('./store');
 const { mask } = require('./security');
 const { createTwilio } = require('./integrations/twilio');
 const { createVapi } = require('./integrations/vapi');
-const { createGhl } = require('./integrations/ghl');
+const { createCrm } = require('./crm');
 const { createOpenAI } = require('./integrations/openai');
 const { createProvisioner } = require('./services/provisioner');
 const { createCallService } = require('./services/calls');
@@ -53,14 +53,6 @@ function loadConfig() {
       Number(process.env.VOICE_SWEEP_INTERVAL_SEC || 60),
     ),
     cronSecret: process.env.CRON_SECRET || '',
-    ghl: {
-      apiBase: 'https://services.leadconnectorhq.com',
-      apiVersion: '2021-07-28',
-      authUrl: 'https://marketplace.gohighlevel.com/oauth/chooselocation',
-      clientId: process.env.GHL_CLIENT_ID || '',
-      clientSecret: process.env.GHL_CLIENT_SECRET || '',
-      scopes: '',
-    },
     twilio: {
       apiBase: (
         process.env.TWILIO_API_BASE || 'https://api.twilio.com'
@@ -83,7 +75,7 @@ function loadConfig() {
 }
 
 function createAgencyAdapter(ctx) {
-  const { store, ghl } = ctx;
+  const { store } = ctx;
 
   function keys(account) {
     const k = (account && account.keys) || {};
@@ -118,30 +110,14 @@ function createAgencyAdapter(ctx) {
     return out;
   }
 
-  /** CRM API for one deployment, through OmniCore's GoHighLevel connection. */
-  async function locationApi(account, locationId) {
-    const dep = await store.get('deployments', locationId);
-    const tenantId = dep?.tenantId;
-    const { rows } = await pool.query(
-      `SELECT g.id FROM ghl_connections g
-        WHERE g.location_id = $1 AND g.status = 'active'
-          ${tenantId ? 'AND g.tenant_id = $2' : ''}
-        LIMIT 1`,
-      tenantId ? [locationId, tenantId] : [locationId],
-    );
-    if (!rows[0]) {
+  /** OmniCore's own contacts, calendars and deals for one call center. */
+  async function crmFor(dep) {
+    if (!dep?.tenantId)
       throw Object.assign(
-        new Error(
-          'Connect this workspace to GoHighLevel first (Integrations → GoHighLevel).',
-        ),
-        {
-          status: 409,
-          provider: 'CRM',
-        },
+        new Error('Open AI Call Center → Setup and save it once.'),
+        { status: 409 },
       );
-    }
-    const { accessToken } = require('../lib/integrations/ghl');
-    return ghl.api(await accessToken(rows[0].id));
+    return createCrm({ store, tenantId: dep.tenantId });
   }
 
   async function requireActive(companyId) {
@@ -161,14 +137,9 @@ function createAgencyAdapter(ctx) {
     keys,
     publicKeys,
     encryptKeys,
-    locationApi,
+    crmFor,
     requireActive,
     edition: () => 'standard',
-    agencyApi: async () => {
-      throw Object.assign(new Error('Not available in OmniCore'), {
-        status: 400,
-      });
-    },
   };
 }
 
@@ -192,7 +163,6 @@ function getVoiceContext() {
   };
   ctx.twilio = createTwilio(cfg);
   ctx.vapi = createVapi(cfg);
-  ctx.ghl = createGhl(cfg);
   ctx.openai = createOpenAI(cfg);
   ctx.agencySvc = createAgencyAdapter(ctx);
   ctx.provisioner = createProvisioner(ctx);

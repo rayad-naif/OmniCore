@@ -135,7 +135,7 @@ each agency hostname on the server (e.g. `sudo certbot --nginx -d app.theiragenc
 
 ## 7b. AI Call Center (voice)
 
-Phone calls run on each account's **own** Twilio, Vapi and OpenAI keys, entered in
+Phone calls run on each account's **own** Twilio and Vapi keys (OpenAI optional), entered in
 the app (AI Call Center → Setup) and stored encrypted, so there are no platform-wide
 voice keys. Vapi and Twilio call back to `PUBLIC_APP_URL/api/voice/...`, so
 `PUBLIC_APP_URL` must be a public `https://` address before deploying a call center.

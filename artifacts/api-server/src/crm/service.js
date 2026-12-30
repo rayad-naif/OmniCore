@@ -368,6 +368,7 @@ async function findOrCreateContact(tenantId, c) {
   const name = text(c?.name, 120);
   const email = text(c?.email, 200).toLowerCase();
   const phone = text(c?.phone, 30);
+  const source = c?.source === 'phone' ? 'phone' : 'crm';
   if (!name && !email && !phone) return null;
   if (email || phone) {
     const { rows } = await pool.query(
@@ -390,12 +391,12 @@ async function findOrCreateContact(tenantId, c) {
   }
   const { rows } = await pool.query(
     `INSERT INTO visitors (tenant_id, brand_id, session_token, display_name, email, phone, source)
-     VALUES ($1,$2,gen_random_uuid()::text,$3,NULLIF($4,''),NULLIF($5,''),'crm') RETURNING id`,
-    [tenantId, brandId, name || email || phone, email, phone],
+     VALUES ($1,$2,gen_random_uuid()::text,$3,NULLIF($4,''),NULLIF($5,''),$6) RETURNING id`,
+    [tenantId, brandId, name || email || phone, email, phone, source],
   );
   events.emit(tenantId, 'contact.created', {
     visitor_id: rows[0].id,
-    source: 'crm',
+    source,
   });
   return rows[0].id;
 }
@@ -434,7 +435,7 @@ async function allTags(tenantId) {
 async function contactCrm(tenantId, visitorId) {
   const c = await contactRow(tenantId, visitorId);
   if (!c) throw httpError(404, 'Contact not found');
-  const [{ rows: opps }, { rows: tasks }] = await Promise.all([
+  const [{ rows: opps }, { rows: tasks }, calls] = await Promise.all([
     pool.query(
       `SELECT o.id, o.name, o.value_minor, o.status, s.name AS stage_name, p.name AS pipeline_name, p.currency
          FROM crm_opportunities o JOIN crm_stages s ON s.id = o.stage_id JOIN crm_pipelines p ON p.id = o.pipeline_id
@@ -445,8 +446,9 @@ async function contactCrm(tenantId, visitorId) {
       `SELECT * FROM crm_tasks WHERE tenant_id = $1 AND visitor_id = $2 ORDER BY done_at NULLS FIRST, due_at NULLS LAST`,
       [tenantId, visitorId],
     ),
+    require('../voice/crm').callsForContact(tenantId, visitorId),
   ]);
-  return { contact: c, opportunities: opps.map(fixMoney), tasks };
+  return { contact: c, opportunities: opps.map(fixMoney), tasks, calls };
 }
 
 // ── Opportunities ────────────────────────────────────────────────────────────
@@ -887,6 +889,7 @@ async function summary(tenantId, agentId, pipelineId) {
 }
 
 module.exports = {
+  pipelinesSchema: ensureSchema,
   ensureSchema,
   httpError,
   isId,

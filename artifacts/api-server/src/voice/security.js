@@ -183,64 +183,6 @@ function rateLimiter(limit, windowMs) {
   };
 }
 
-/* ---------- HighLevel custom-page SSO (CryptoJS AES "Salted__") ---------- */
-function decryptGhlSso(payload, key) {
-  try {
-    const raw = Buffer.from(String(payload || ''), 'base64');
-    if (
-      raw.length < 32 ||
-      raw.subarray(0, 8).toString('latin1') !== 'Salted__' ||
-      !key
-    )
-      return null;
-    const salt = raw.subarray(8, 16);
-    let d = Buffer.alloc(0),
-      prev = Buffer.alloc(0);
-    while (d.length < 48) {
-      prev = crypto
-        .createHash('md5')
-        .update(Buffer.concat([prev, Buffer.from(key, 'utf8'), salt]))
-        .digest();
-      d = Buffer.concat([d, prev]);
-    }
-    const dec = crypto.createDecipheriv(
-      'aes-256-cbc',
-      d.subarray(0, 32),
-      d.subarray(32, 48),
-    );
-    const obj = JSON.parse(
-      Buffer.concat([dec.update(raw.subarray(16)), dec.final()]).toString(
-        'utf8',
-      ),
-    );
-    return obj && typeof obj === 'object' ? obj : null;
-  } catch {
-    return null;
-  }
-}
-// Test helper: produce a payload in the same format.
-function encryptGhlSso(obj, key) {
-  const salt = crypto.randomBytes(8);
-  let d = Buffer.alloc(0),
-    prev = Buffer.alloc(0);
-  while (d.length < 48) {
-    prev = crypto
-      .createHash('md5')
-      .update(Buffer.concat([prev, Buffer.from(key, 'utf8'), salt]))
-      .digest();
-    d = Buffer.concat([d, prev]);
-  }
-  const c = crypto.createCipheriv(
-    'aes-256-cbc',
-    d.subarray(0, 32),
-    d.subarray(32, 48),
-  );
-  const enc = Buffer.concat([c.update(JSON.stringify(obj), 'utf8'), c.final()]);
-  return Buffer.concat([Buffer.from('Salted__', 'latin1'), salt, enc]).toString(
-    'base64',
-  );
-}
-
 module.exports = {
   createSecurity,
   randomToken,
@@ -253,6 +195,4 @@ module.exports = {
   twilioSignature,
   verifyTwilio,
   twilioAccessToken,
-  decryptGhlSso,
-  encryptGhlSso,
 };

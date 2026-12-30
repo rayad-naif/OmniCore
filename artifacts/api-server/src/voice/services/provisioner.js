@@ -2,17 +2,18 @@
 /* The "Deploy Call Center to Client X" engine.
 
    Agency setup (once, reused by every client):
-     vapi_credential   store the agency's OpenAI key in Vapi so the LLM bills to them
+     vapi_credential   store the agency's OpenAI key, if any, in Vapi so the LLM
+                       bills to them (without one, Vapi bills the LLM itself)
      browser_calling   Twilio API key + TwiML app + a "takeover line" number
 
-   Client deployment (per GHL location):
+   Client deployment (per workspace):
+     crm                booking calendar and outcome -> stage mapping, checked
+                        before anything is bought
      twilio_subaccount  isolated Twilio subaccount for the client
      twilio_number      buy a local number (preferred area code)
      vapi_assistants    Receptionist, Sales and Support assistants
      vapi_squad         Squad with handoff routes between them
      vapi_number        import the number into Vapi, answered by the squad
-     ghl_fields         AI custom fields on the client's sub-account
-     ghl_pipeline       outcome -> pipeline stage mapping (validated)
      portal             client command deck URL
 
    Every step is idempotent: resources already created are reused, so a failed
@@ -25,39 +26,26 @@ const {
   normalizeAlerts,
 } = require('./automation');
 
-const AGENCY_STEPS = ['vapi_credential', 'browser_calling'];
+const AGENCY_STEPS = ['crm', 'vapi_credential', 'browser_calling'];
 const STEPS = [
   'twilio_subaccount',
   'twilio_number',
   'vapi_assistants',
   'vapi_squad',
   'vapi_number',
-  'ghl_fields',
-  'ghl_pipeline',
   'portal',
 ];
 const STEP_LABEL = {
-  vapi_credential: 'Connect OpenAI key to Vapi',
+  vapi_credential: 'AI model account',
   browser_calling: 'Browser takeover line',
   twilio_subaccount: 'Twilio account',
   twilio_number: 'Phone number',
   vapi_assistants: 'AI agents (Receptionist, Sales, Support, Outbound)',
   vapi_squad: 'AI switchboard (Squad routing)',
   vapi_number: 'Connect number to the switchboard',
-  ghl_fields: 'CRM custom fields',
-  ghl_pipeline: 'Pipeline stage mapping',
+  crm: 'Contacts, calendar and pipeline',
   portal: 'Client command deck',
 };
-
-const CUSTOM_FIELDS = [
-  { key: 'summary', name: 'AI Call Summary', dataType: 'LARGE_TEXT' },
-  { key: 'sentiment', name: 'AI Sentiment', dataType: 'TEXT' },
-  { key: 'score', name: 'AI Call Score', dataType: 'NUMERICAL' },
-  { key: 'outcome', name: 'AI Call Outcome', dataType: 'TEXT' },
-  { key: 'nextSteps', name: 'AI Next Steps', dataType: 'LARGE_TEXT' },
-  { key: 'recording', name: 'Last AI Call Recording', dataType: 'TEXT' },
-  { key: 'lastCallAt', name: 'Last AI Call', dataType: 'TEXT' },
-];
 
 const OUTCOMES = [
   'appointment_booked',
@@ -164,11 +152,19 @@ function createProvisioner(ctx) {
         new Error('This workspace can only set up its own account'),
         { status: 403 },
       );
-    if (existing && existing.companyId !== agency._id)
-      throw Object.assign(
-        new Error('That account belongs to another company'),
-        { status: 403 },
-      );
+    // A workspace that joins or leaves an agency gets a new account. Settings
+    // move with it, but live phone numbers and agents stay with the old keys.
+    if (existing && existing.companyId !== agency._id) {
+      if (!['draft', 'removed'].includes(existing.status))
+        throw Object.assign(
+          new Error(
+            'This call center is still live on the workspace’s previous account. Remove it there first.',
+          ),
+          { status: 409 },
+        );
+      existing.companyId = agency._id;
+      existing.twilio = {};
+    }
     const dep = existing || {
       _id: locationId,
       companyId: agency._id,
@@ -178,6 +174,7 @@ function createProvisioner(ctx) {
       portalKey: randomToken(12),
       serverSecret: sec.encrypt(randomToken(24)),
     };
+    if (input.tenantId) dep.tenantId = input.tenantId;
     dep.name = String(input.name || dep.name || '').slice(0, 120);
     dep.agent = agents.normalizeAgent(
       input.agent || {},
@@ -208,11 +205,10 @@ function createProvisioner(ctx) {
     if (!dep || dep.companyId !== agency._id)
       throw Object.assign(new Error('Deployment not found'), { status: 404 });
     const k = agencySvc.keys(agency);
-    if (!k.twilioSid || !k.twilioToken || !k.vapiKey || !k.openaiKey)
-      throw Object.assign(
-        new Error('Add your Twilio, Vapi and OpenAI keys first'),
-        { status: 400 },
-      );
+    if (!k.twilioSid || !k.twilioToken || !k.vapiKey)
+      throw Object.assign(new Error('Add your Twilio and Vapi keys first'), {
+        status: 400,
+      });
 
     await store.patch('deployments', locationId, {
       status: 'deploying',
@@ -227,9 +223,48 @@ function createProvisioner(ctx) {
     const secret = sec.decrypt(dep.serverSecret);
 
     try {
+      // Checked first: nothing is bought until the settings can work.
+      await runStep(locationId, 'crm', async () => {
+        const fresh = await store.get('deployments', locationId);
+        const crm = await agencySvc.crmFor(fresh);
+        const notes = [];
+        if (!fresh.agent.calendarId) notes.push('no booking calendar chosen');
+        else {
+          const cal = await crm.calendar(fresh.agent.calendarId);
+          if (!cal)
+            throw new Error(
+              'The chosen booking calendar no longer exists or is off',
+            );
+          // Unsaved hours mean 9 to 5 UTC, which is the middle of the night
+          // for US callers, so don't let the AI offer them.
+          const missing = await crm.membersWithoutHours(cal);
+          if (missing.length)
+            throw new Error(
+              'Set the time zone and working hours under Calendars for: ' +
+                missing.join(', '),
+            );
+        }
+        const p = fresh.pipeline || {};
+        if (!p.pipelineId) notes.push('no pipeline chosen');
+        else {
+          const pipe = (await crm.listPipelines()).find(
+            (x) => x.id === p.pipelineId,
+          );
+          if (!pipe) throw new Error('The chosen pipeline no longer exists');
+          const stageIds = new Set(pipe.stages.map((s) => s.id));
+          if (Object.values(p.stages || {}).some((id) => !stageIds.has(id)))
+            throw new Error(
+              'Some mapped stages are not in "' + pipe.name + '"',
+            );
+        }
+        return notes.length ? 'Connected, ' + notes.join(', ') : 'Connected';
+      });
+
       await runStep(locationId, 'vapi_credential', async () => {
         await ensureAgencySetup(agency, { browserCalling: false });
-        return 'OpenAI key linked';
+        return k.openaiKey
+          ? 'OpenAI key linked'
+          : 'AI model billed through Vapi';
       });
       if (opts.browserCalling !== false) {
         await runStep(locationId, 'browser_calling', async () => {
@@ -363,57 +398,6 @@ function createProvisioner(ctx) {
         vp.phoneNumberId = pn.id;
         await store.patch('deployments', locationId, { vapi: vp });
         return tw2.phoneNumber + ' answered by the switchboard';
-      });
-
-      // 3. CRM
-      const api = await agencySvc.locationApi(agency, locationId);
-      await runStep(locationId, 'ghl_fields', async () => {
-        const have = await api.listCustomFields(locationId);
-        const ids = Object.assign({}, dep.fieldIds || {});
-        let created = 0;
-        for (const f of CUSTOM_FIELDS) {
-          const match = have.find(
-            (h) => (h.name || '').toLowerCase() === f.name.toLowerCase(),
-          );
-          if (match) {
-            ids[f.key] = match.id;
-            continue;
-          }
-          const c = await api.createCustomField(locationId, {
-            name: f.name,
-            dataType: f.dataType,
-            model: 'contact',
-          });
-          ids[f.key] = c.id;
-          created++;
-        }
-        await store.patch('deployments', locationId, { fieldIds: ids });
-        return (
-          created +
-          ' created, ' +
-          (CUSTOM_FIELDS.length - created) +
-          ' already there'
-        );
-      });
-
-      await runStep(locationId, 'ghl_pipeline', async () => {
-        const fresh = await store.get('deployments', locationId);
-        const p = fresh.pipeline || {};
-        if (!p.pipelineId)
-          return 'Skipped: no pipeline chosen (calls still sync as notes and fields)';
-        const pipes = await api.listPipelines(locationId);
-        const pipe = pipes.find((x) => x.id === p.pipelineId);
-        if (!pipe)
-          throw new Error(
-            'The chosen pipeline no longer exists in this account',
-          );
-        const stageIds = new Set((pipe.stages || []).map((s) => s.id));
-        const bad = Object.values(p.stages || {}).filter(
-          (id) => id && !stageIds.has(id),
-        );
-        if (bad.length)
-          throw new Error('Some mapped stages are not in "' + pipe.name + '"');
-        return 'Outcomes mapped into "' + pipe.name + '"';
       });
 
       await runStep(locationId, 'portal', async () => 'Ready');
@@ -567,7 +551,6 @@ module.exports = {
   STEPS,
   AGENCY_STEPS,
   STEP_LABEL,
-  CUSTOM_FIELDS,
   OUTCOMES,
   normalizePipeline,
 };

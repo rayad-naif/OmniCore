@@ -119,6 +119,11 @@ const STEPS = {
       { key: 'text', label: 'Message', type: 'textarea', required: true },
     ],
   },
+  ai_call: {
+    label: 'Call with the AI agent',
+    group: 'Messages',
+    fields: [{ key: 'interest', label: 'What they asked about', type: 'text' }],
+  },
   notify_staff: {
     label: 'Email a team member',
     group: 'Messages',

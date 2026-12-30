@@ -6,7 +6,7 @@
  * Signed-in (OmniCore session, workspace override aware):
  *   GET    /                          overview: account, keys status, this workspace's deployment, options
  *   PUT    /keys                      BYOK Twilio / Vapi / OpenAI (checked live; account owners only)
- *   GET    /crm                       pipelines + calendars + location of this workspace's GoHighLevel account
+ *   GET    /crm                       this workspace's own pipelines + booking calendars
  *   GET    /templates                 industry templates
  *   POST   /agents/preview            generated system prompts
  *   PUT    /deployment                create/update the draft (agent, pipeline, number prefs, outbound, follow-up, alerts)
@@ -43,6 +43,7 @@ const {
 } = require('../middleware/auth');
 const agencies = require('../lib/agencies');
 const { getVoiceContext, appBase } = require('./context');
+const { createCrm, nativeLocationId } = require('./crm');
 const { safeEqual, verifyTwilio, twilioAccessToken } = require('./security');
 const { twiml, say, dialClient, dialNumber } = require('./integrations/twilio');
 const {
@@ -99,12 +100,14 @@ async function ensureAccountDoc(ctx, acct) {
   return doc;
 }
 
-async function locationFor(tenantId) {
-  const { rows } = await pool.query(
-    `SELECT location_id, location_name FROM ghl_connections WHERE tenant_id = $1 AND status = 'active' ORDER BY installed_at LIMIT 1`,
-    [tenantId],
-  );
-  return rows[0] || null;
+/** This workspace's call center: the one it has, else the id a new one gets. */
+async function locationFor(ctx, tenantId, companyId) {
+  const have = await ctx.store.find('deployments', {
+    companyId,
+    tenantId: String(tenantId),
+  });
+  const best = have.find((d) => d.status === 'live') || have[0];
+  return best ? best._id : nativeLocationId(tenantId);
 }
 
 async function isAgencyStaffHome(req) {
@@ -120,14 +123,14 @@ const withVoice = wrap(async (req, res, next) => {
   const account = await ensureAccountDoc(ctx, acct);
   if (account.status === 'suspended')
     throw httpError(403, 'Voice is suspended for this account.');
-  const loc = await locationFor(req.agent.tenantId);
+  const locationId = await locationFor(ctx, req.agent.tenantId, account._id);
   const superAdmin = await isSuperAdminAgent(req.agent).catch(() => false);
   const agencyHome = acct.agency ? await isAgencyStaffHome(req) : false;
   req.voice = {
     ctx,
     account,
     acct,
-    location: loc,
+    locationId,
     // Keys belong to the account: agency staff (or super admin) for agencies, workspace admins otherwise.
     canManageKeys:
       superAdmin ||
@@ -150,20 +153,15 @@ const admin = (req, res, next) =>
     : next(httpError(403, 'Requires admin'));
 
 function scopeOf(req) {
-  const { account, location, agencyWide } = req.voice;
+  const { account, locationId, agencyWide } = req.voice;
   const requested = String(req.query.location || req.body?.location || '');
   if (agencyWide)
     return requested
       ? { companyId: account._id, locationId: requested }
       : { companyId: account._id };
-  if (!location)
-    throw httpError(
-      409,
-      'Connect this workspace to GoHighLevel first (Integrations → GoHighLevel).',
-    );
-  if (requested && requested !== location.location_id)
+  if (requested && requested !== locationId)
     throw httpError(403, 'You do not have access to that account');
-  return { companyId: account._id, locationId: location.location_id };
+  return { companyId: account._id, locationId };
 }
 
 function sessionUser(req) {
@@ -217,11 +215,7 @@ function publicDeployment(cfg, d) {
 }
 
 async function myDeployment(req) {
-  if (!req.voice.location) return null;
-  const d = await req.voice.ctx.store.get(
-    'deployments',
-    req.voice.location.location_id,
-  );
+  const d = await req.voice.ctx.store.get('deployments', req.voice.locationId);
   return d && d.companyId === req.voice.account._id ? d : null;
 }
 
@@ -232,9 +226,9 @@ router.use(requireAuth, applyWorkspaceOverride, withVoice);
 router.get(
   '/',
   wrap(async (req, res) => {
-    const { ctx, account, location, canManageKeys, agencyWide } = req.voice;
+    const { ctx, account, canManageKeys, agencyWide } = req.voice;
     const { rows } = await pool.query(
-      `SELECT ai_feature_enabled FROM tenants WHERE id = $1`,
+      `SELECT ai_feature_enabled, company_name FROM tenants WHERE id = $1`,
       [req.agent.tenantId],
     );
     res.json({
@@ -252,9 +246,7 @@ router.get(
         browserCalling: Boolean(account.setup?.twimlAppSid),
         vapiCredential: Boolean(account.setup?.vapiCredentialId),
       },
-      ghl: location
-        ? { locationId: location.location_id, name: location.location_name }
-        : null,
+      workspaceName: rows[0]?.company_name || '',
       deployment: publicDeployment(ctx.cfg, await myDeployment(req)),
       voices: agentsLib.VOICES,
       outcomes: OUTCOMES,
@@ -363,42 +355,15 @@ router.get(
   '/crm',
   admin,
   wrap(async (req, res) => {
-    const { ctx, account, location } = req.voice;
-    if (!location)
-      throw httpError(
-        409,
-        'Connect this workspace to GoHighLevel first (Integrations → GoHighLevel).',
-      );
-    const id = location.location_id;
-    // Make sure the deployment row (tenant link) exists so locationApi can resolve the connection.
-    const existing = await ctx.store.get('deployments', id);
-    if (!existing)
-      await ctx.provisioner.createDeployment(account, {
-        locationId: id,
-        name: location.location_name || '',
-      });
-    await ctx.store.patch('deployments', id, { tenantId: req.agent.tenantId });
-    const api = await ctx.agencySvc.locationApi(account, id);
-    const [pipelines, calendars, loc] = await Promise.all([
-      api.listPipelines(id).catch(() => []),
-      api.listCalendars(id).catch(() => []),
-      api.getLocation(id).catch(() => ({})),
-    ]);
-    res.json({
-      location: {
-        id,
-        name: loc.name || '',
-        timezone: loc.timezone || '',
-        phone: loc.phone || '',
-        website: loc.website || '',
-      },
-      pipelines: pipelines.map((p) => ({
-        id: p.id,
-        name: p.name,
-        stages: (p.stages || []).map((s) => ({ id: s.id, name: s.name })),
-      })),
-      calendars: calendars.map((c) => ({ id: c.id, name: c.name })),
+    const crm = createCrm({
+      store: req.voice.ctx.store,
+      tenantId: req.agent.tenantId,
     });
+    const [pipelines, calendars] = await Promise.all([
+      crm.listPipelines(),
+      crm.listCalendars(),
+    ]);
+    res.json({ pipelines, calendars });
   }),
 );
 
@@ -417,19 +382,16 @@ router.put(
   '/deployment',
   admin,
   wrap(async (req, res) => {
-    const { ctx, account, location } = req.voice;
-    if (!location)
-      throw httpError(
-        409,
-        'Connect this workspace to GoHighLevel first (Integrations → GoHighLevel).',
-      );
-    await ctx.provisioner.createDeployment(account, {
+    const { ctx, account, locationId } = req.voice;
+    const { rows } = await pool.query(
+      `SELECT company_name FROM tenants WHERE id = $1`,
+      [req.agent.tenantId],
+    );
+    const d = await ctx.provisioner.createDeployment(account, {
       ...(req.body || {}),
-      locationId: location.location_id,
-      name: req.body?.name || location.location_name || '',
-    });
-    const d = await ctx.store.patch('deployments', location.location_id, {
+      locationId,
       tenantId: req.agent.tenantId,
+      name: req.body?.name || rows[0]?.company_name || '',
     });
     res.json({ deployment: publicDeployment(ctx.cfg, d) });
   }),
@@ -594,10 +556,7 @@ router.get(
   wrap(async (req, res) => {
     const { ctx, account, agencyWide } = req.voice;
     const f = { companyId: account._id };
-    if (!agencyWide) {
-      if (!req.voice.location) return res.json({ deployments: [] });
-      f._id = req.voice.location.location_id;
-    }
+    if (!agencyWide) f._id = req.voice.locationId;
     const deps = await ctx.store.find('deployments', f, {
       sort: { createdAt: -1 },
     });

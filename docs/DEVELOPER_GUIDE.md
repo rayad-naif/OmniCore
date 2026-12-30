@@ -113,7 +113,7 @@ docs/                    ← you are here
 | Invoicing and payments                    | `src/payments/` — `service.js` (invoices, estimates, links, coupons, gift cards, payments), `money.js` (integer minor units, totals), `providers/` (one adapter per processor), `routes.js` (`/api/payments`, dashboard), `public.js` (`/api/pay` customer API, `/api/pay/webhooks/...`, `/pay/...` page), `page/assets.js` (the customer page), `schema.js` (`pay_*` tables); dashboard `src/sections/PaymentsSection.tsx`; REST API v1 in `routes/publicApi.js`                                                                                                                                          |
 | Online stores (WooCommerce)               | API `src/stores/` — `service.js` (hosted + connected stores, domains, sync, webhooks, plugin checkout), `worker.js` (jobs), `design.js` (templates + AI content), `wc.js` (WooCommerce REST, OAuth 1.0a), `agentClient.js`, `cloudflare.js`, `routes.js` (`/api/stores`), `public.js` (webhooks, plugin API, plugin.zip), `admin.js` (`/api/super-admin/stores`); store server `artifacts/store-agent/` (agent + `wp/setup.php`); WordPress plugin `artifacts/woocommerce-plugin/omnicore-commerce/`; dashboard `src/sections/StoresSection.tsx`, `StoresAdminPanel.tsx`; installer `deploy-store-host.sh` |
 | Reverse DNS tool                          | `src/rdns/` — `sources.js` (9 passive-DNS adapters), `scheduler.js` (24/7 loop + pacing), `crawler.js` (forms-only crawler, robots.txt, SSRF guard), `routes.js` (`/api/super-admin/rdns`), `schema.js` (`rdns_*` tables); dashboard `src/sections/RdnsPanel.tsx`                                                                                                                                                                                                                                                                                                                                          |
-| AI Call Center (voice)                    | `src/voice/` — `routes.js` (API + Vapi/Twilio/lead webhooks), `context.js` (wiring onto OmniCore: accounts, GoHighLevel tokens, encryption, sweep worker), `store.js` (PostgreSQL document store), `services/*` (provisioning, live calls, QA grading + CRM sync, speed-to-lead, reports, agent prompts, industry templates — ported unchanged from the AI-Call-Center repo); dashboard `src/sections/VoiceSection.tsx`                                                                                                                                                                                    |
+| AI Call Center (voice)                    | `src/voice/` — `routes.js` (API + Vapi/Twilio/lead webhooks), `context.js` (wiring onto OmniCore: accounts, encryption, sweep worker), `crm.js` (contacts, bookings, deals, tasks, texts, Do Not Call), `store.js` (PostgreSQL document store), `services/*` (provisioning, live calls, QA grading + CRM sync, speed-to-lead, reports, agent prompts, industry templates); dashboard `src/sections/VoiceSection.tsx`                                                                                                                                                                                       |
 
 ## 4. Data model (main tables)
 
@@ -188,12 +188,12 @@ widget visitors with their session token. Use `broadcastToConversation`,
 `broadcastToTenant`, `broadcastToVisitor` after writes.
 
 **AI Call Center** (`src/voice/`): the former AI-Call-Center app, ported into OmniCore.
-Its services are unchanged; `context.js` adapts them: a voice _account_ is an agency
+`context.js` adapts them: a voice _account_ is an agency
 (`ag_<agencyId>`) or a direct-customer workspace (`ws_<tenantId>`), each deployment is
-one workspace keyed by its GoHighLevel location id, and CRM calls use OmniCore's
-GoHighLevel connections. Documents live in `voice_docs` (JSONB) through `store.js`, which
-implements the original Mongo-style API on PostgreSQL. The upstream test suite (35
-tests) passes against it. Vapi and Twilio call `PUBLIC_APP_URL/api/voice/...`; a
+one workspace (`oc<tenantId without dashes>`; older ones keep their HighLevel location
+id). `crm.js` gives the services OmniCore's own contacts, calendars, deals, tasks, inbox
+texts and Do Not Call list; HighLevel is not involved. Documents live in `voice_docs` (JSONB) through `store.js`, which
+implements the original Mongo-style API on PostgreSQL. Vapi and Twilio call `PUBLIC_APP_URL/api/voice/...`; a
 database-leased timer (`startVoiceWorkers`) places queued speed-to-lead calls, retries
 CRM syncs and closes stale calls. Voice activity is mirrored into the audit log as `voice.*`.
 

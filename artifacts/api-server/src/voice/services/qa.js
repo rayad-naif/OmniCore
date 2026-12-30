@@ -1,21 +1,16 @@
 'use strict';
 /* Shadow QA + CRM sync, run after each call ends:
-     1. Grade the call with the agency's OpenAI key (score, sentiment,
-        outcome, summary, next steps, coaching).
-     2. Find or create the GHL contact by caller number.
-     3. Write the AI custom fields, a note with the summary, transcript and
-        recording link, and outcome tags.
-     4. Move the opportunity to the pipeline stage mapped to the outcome.
+     1. Grade the call (score, sentiment, outcome, summary, next steps,
+        coaching) with the account's OpenAI key, or the workspace's AI.
+     2. Find or create the OmniCore contact by caller number. The call then
+        shows on that contact.
+     3. Tag the contact with the outcome.
+     4. Move the contact's deal to the pipeline stage mapped to the outcome,
+        with the summary as a note.
    Failures are stored on the call and retried by the sweep (max 5 tries). */
 const { OUTCOMES } = require('./provisioner');
 
 const MAX_ATTEMPTS = 5;
-// Shown as the contact "Source" in the client's CRM: the agency's brand.
-const contactSource = (agency) =>
-  (
-    (agency && agency.branding && agency.branding.name) ||
-    'AI Phone Agent'
-  ).slice(0, 60);
 
 const GRADE_SCHEMA = {
   type: 'object',
@@ -123,20 +118,56 @@ function noteBody(call, grade, dep) {
       ? '\nNext steps:\n- ' + grade.nextSteps.join('\n- ')
       : '',
     call.recordingUrl ? '\nRecording: ' + call.recordingUrl : '',
-    '\nTranscript:\n' + transcriptText(call).slice(0, 12000),
   ];
   return lines
     .filter((l) => l !== '')
     .join('\n')
-    .slice(0, 15000);
+    .slice(0, 4000);
+}
+
+/** Fits an AI answer to the grade the app stores, whatever is missing. */
+function cleanGrade(g) {
+  const list = (v) =>
+    (Array.isArray(v) ? v : [])
+      .map((x) => String(x).slice(0, 500))
+      .slice(0, 10);
+  const props = GRADE_SCHEMA.properties;
+  return {
+    score: Math.max(0, Math.min(100, Math.round(Number(g.score) || 0))),
+    sentiment: props.sentiment.enum.includes(g.sentiment)
+      ? g.sentiment
+      : 'neutral',
+    outcome: OUTCOMES.includes(g.outcome) ? g.outcome : 'other',
+    summary: String(g.summary || '').slice(0, 2000),
+    nextSteps: list(g.nextSteps),
+    coaching: list(g.coaching),
+    callerName: String(g.callerName || '').slice(0, 120),
+    callerEmail: String(g.callerEmail || '').slice(0, 200),
+    flags: list(g.flags).filter(
+      (f) => f !== 'none' && props.flags.items.enum.includes(f),
+    ),
+  };
+}
+
+/** Reads the JSON object out of a model's text answer. */
+function parseGrade(text) {
+  const s = String(text || '');
+  let g = null;
+  try {
+    g = JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1));
+  } catch {
+    /* handled below */
+  }
+  if (!g || typeof g !== 'object' || !g.outcome)
+    throw new Error('The AI did not return a grade');
+  return cleanGrade(g);
 }
 
 function createQaService(ctx) {
   const { store, agencySvc, openai } = ctx;
 
-  async function grade(agency, call) {
+  async function grade(agency, call, tenantId) {
     const k = agencySvc.keys(agency);
-    if (!k.openaiKey) return null;
     const text = transcriptText(call);
     if (text.trim().length < 20) {
       return {
@@ -154,76 +185,66 @@ function createQaService(ctx) {
         flags: ['none'],
       };
     }
-    const g = await openai.client(k.openaiKey).json({
-      system: GRADER_SYSTEM,
-      user: 'Call transcript:\n' + text,
-      schema: GRADE_SCHEMA,
-      name: 'call_grade',
+    if (k.openaiKey)
+      return cleanGrade(
+        await openai.client(k.openaiKey).json({
+          system: GRADER_SYSTEM,
+          user: 'Call transcript:\n' + text,
+          schema: GRADE_SCHEMA,
+          name: 'call_grade',
+        }),
+      );
+    // No OpenAI key: use the AI this workspace already has.
+    const { getProvider, resolveAiConfig } = require('../../lib/ai/providers');
+    const cfg = await resolveAiConfig(tenantId);
+    if (!cfg.apiKey) return null;
+    const ai = getProvider(cfg.provider);
+    const r = await ai.turn({
+      apiKey: cfg.apiKey,
+      model: cfg.model,
+      system:
+        GRADER_SYSTEM +
+        '\nAnswer with one JSON object only, matching this JSON schema:\n' +
+        JSON.stringify(GRADE_SCHEMA),
+      messages: [ai.userMessage('Call transcript:\n' + text)],
+      tools: [],
     });
-    g.score = Math.max(0, Math.min(100, Math.round(g.score)));
-    g.flags = (g.flags || []).filter((f) => f !== 'none');
-    return g;
+    return parseGrade(r.text);
   }
 
-  async function syncCrm(agency, dep, call, g) {
+  async function syncCrm(dep, call, g) {
     const number = call.customer && call.customer.number;
     if (!number) return { skipped: 'no caller ID' };
-    const api = await agencySvc.locationApi(agency, dep._id);
-    const contactInput = {
-      locationId: dep._id,
+    const crm = await agencySvc.crmFor(dep);
+    const contact = await crm.upsertContact({
       phone: number,
-      source: contactSource(agency),
-    };
-    if (g && g.callerName) {
-      const [first, ...rest] = g.callerName.trim().split(/\s+/);
-      contactInput.firstName = first;
-      if (rest.length) contactInput.lastName = rest.join(' ');
-    }
-    if (g && g.callerEmail && /@/.test(g.callerEmail))
-      contactInput.email = g.callerEmail;
-    const fids = dep.fieldIds || {};
-    const cf = [];
-    const put = (key, value) => {
-      if (fids[key] && value !== undefined && value !== '')
-        cf.push({ id: fids[key], field_value: value });
-    };
-    if (g) {
-      put('summary', g.summary);
-      put('sentiment', g.sentiment);
-      put('score', g.score);
-      put('outcome', g.outcome.replace(/_/g, ' '));
-      put('nextSteps', g.nextSteps.join('\n'));
-    } else {
-      put('summary', call.summary);
-    }
-    put('recording', call.recordingUrl);
-    put('lastCallAt', call.endedAt || call.createdAt);
-    if (cf.length) contactInput.customFields = cf;
-
-    const contact = await api.upsertContact(contactInput);
-    const contactId = contact && (contact.id || contact._id);
-    if (!contactId) throw new Error('The CRM did not return a contact');
-    await api.addNote(contactId, noteBody(call, g, dep));
+      name: (g && g.callerName) || (call.customer && call.customer.name) || '',
+      email: (g && g.callerEmail) || '',
+    });
     const tags = ['ai-call'];
     if (g) tags.push('ai-' + g.outcome.replace(/_/g, '-'));
-    await api.addTags(contactId, tags).catch(() => {});
+    await crm.addTags(contact.id, tags);
 
-    let opportunityId = '';
     const p = dep.pipeline || {};
     const stageId = g && p.pipelineId && p.stages && p.stages[g.outcome];
+    let opportunityId = '';
     if (stageId) {
-      const o = await api.upsertOpportunity({
-        locationId: dep._id,
-        contactId,
-        pipelineId: p.pipelineId,
-        pipelineStageId: stageId,
-        name: ((g && g.callerName) || number) + ' - AI call',
-        status: 'open',
-      });
-      opportunityId =
-        (o && ((o.opportunity && o.opportunity.id) || o.id)) || '';
+      // The pipeline or stage may have been removed since setup.
+      const pipe = (await crm.listPipelines()).find(
+        (x) => x.id === p.pipelineId,
+      );
+      if (pipe && pipe.stages.some((s) => s.id === stageId)) {
+        const deal = await crm.upsertDeal({
+          contactId: contact.id,
+          pipelineId: p.pipelineId,
+          stageId,
+          name: (contact.name || number) + ' - AI call',
+          note: noteBody(call, g, dep),
+        });
+        opportunityId = deal.id;
+      }
     }
-    return { contactId, opportunityId, stageId: stageId || '' };
+    return { contactId: contact.id, opportunityId };
   }
 
   async function processCall(callId) {
@@ -242,7 +263,18 @@ function createQaService(ctx) {
       if (!agency || !dep) throw new Error('Company or deployment missing');
       let g = call.grade || null;
       if (!g) {
-        g = await grade(agency, call);
+        try {
+          g = await grade(agency, call, dep.tenantId);
+        } catch (e) {
+          // Try again later, but never lose the contact over a missing grade.
+          if (attempts < MAX_ATTEMPTS) throw e;
+          await store.log(
+            call.companyId,
+            'call.grade_error',
+            e.message.slice(0, 200),
+            { locationId: call.locationId, callId },
+          );
+        }
         if (g)
           await store.patch('calls', callId, { grade: g }, { inc: { seq: 1 } });
       }
@@ -252,18 +284,12 @@ function createQaService(ctx) {
           await ctx.automation.raise(callId, 'qa', text);
         await store.patch('calls', callId, { qaAlerted: true });
       }
-      const crm = await syncCrm(agency, dep, call, g);
+      const crm = await syncCrm(dep, call, g);
       const fresh = await store.get('calls', callId);
       let sms = (call.sync && call.sync.sms) || '';
       if (!sms && ctx.automation) {
         try {
-          sms = await ctx.automation.sendFollowUp(
-            agency,
-            dep,
-            fresh,
-            g,
-            crm.contactId,
-          );
+          sms = await ctx.automation.sendFollowUp(dep, fresh, g, crm.contactId);
         } catch (e) {
           sms = 'error: ' + e.message.slice(0, 120);
         }
@@ -332,4 +358,4 @@ function createQaService(ctx) {
   return { grade, syncCrm, processCall, retryQueued, GRADE_SCHEMA };
 }
 
-module.exports = { createQaService, GRADE_SCHEMA, noteBody, contactSource };
+module.exports = { createQaService, GRADE_SCHEMA, noteBody, parseGrade };
