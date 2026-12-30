@@ -23,6 +23,8 @@ const workFromHomeRequestSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+workFromHomeRequestSchema.index({ employee: 1, createdAt: -1 });
+
 module.exports = mongoose.model(
   'WorkFromHomeRequest',
   workFromHomeRequestSchema,

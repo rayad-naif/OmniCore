@@ -29,4 +29,6 @@ const leaveSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+leaveSchema.index({ employee: 1, startDate: 1 });
+
 module.exports = mongoose.model('Leave', leaveSchema);
