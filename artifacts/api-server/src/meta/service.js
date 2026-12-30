@@ -595,6 +595,15 @@ async function listLeads(tenantId, { limit = 100 } = {}) {
   return rows;
 }
 
+/** Removes the Lead Ads answers kept for a contact that is being deleted. */
+async function deleteContactLeads(tenantId, visitorId) {
+  await ensureSchema();
+  await pool.query(
+    `DELETE FROM meta_leads WHERE tenant_id = $1 AND visitor_id = $2`,
+    [tenantId, visitorId],
+  );
+}
+
 async function adAccount(tenantId, accountId) {
   const { rows } = await pool.query(
     `SELECT * FROM meta_ad_accounts WHERE tenant_id = $1 AND account_id = $2`,
@@ -671,6 +680,7 @@ module.exports = {
   handleWebhook,
   sendMessage,
   listLeads,
+  deleteContactLeads,
   adsOverview,
   changeCampaign,
 };

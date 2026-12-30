@@ -15,6 +15,7 @@ const {
   applyWorkspaceOverride,
 } = require('../middleware/auth');
 const { pool } = require('../lib/db');
+const meta = require('../meta/service');
 const logger = require('../utils/logger');
 
 const router = Router();
@@ -229,13 +230,15 @@ router.get('/:visitorId/conversations', async (req, res, next) => {
 
 // ── DELETE /api/contacts/:visitorId ───────────────────────────────────────────
 // Admin-only. Permanently removes a contact (visitor) and all of their
-// conversations + messages (cascade via FK ON DELETE CASCADE).
+// conversations + messages (cascade via FK ON DELETE CASCADE), and of their
+// Facebook Lead Ads answers, which have no foreign key.
 router.delete('/:visitorId', async (req, res, next) => {
   try {
     if (req.agent.role !== 'admin') {
       return res.status(403).json({ error: 'Forbidden — admin only' });
     }
     const tid = tenantId(req);
+    await meta.deleteContactLeads(tid, req.params.visitorId);
     const { rows } = await pool.query(
       'DELETE FROM visitors WHERE id = $1 AND tenant_id = $2 RETURNING id',
       [req.params.visitorId, tid],

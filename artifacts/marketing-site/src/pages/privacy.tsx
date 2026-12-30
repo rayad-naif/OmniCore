@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { Link } from "wouter";
 import { ShieldCheck } from "lucide-react";
 
-const LAST_UPDATED = "December 27, 2026";
+const LAST_UPDATED = "December 30, 2026";
 const COMPANY = "IR Atelier (Idylle Radieuse)";
 const PRODUCT = "OmniCore";
 const OWNER = "Rayad Haider Farooqi";
@@ -75,6 +75,7 @@ export default function Privacy() {
               <h3 className="font-semibold text-foreground mt-5 mb-2">3.3 Information from Third Parties</h3>
               <ul className="list-disc pl-5 space-y-2">
                 <li><strong>Email providers:</strong> When a Tenant's customer sends an inbound email, we receive message content, sender information, and any attachments.</li>
+                <li><strong>Facebook and Instagram:</strong> When a Tenant connects its Facebook Pages, Instagram accounts, or ad accounts, we receive the information described in Section 14.</li>
                 <li><strong>Payment processors:</strong> Billing confirmation and subscription status from our payment partner.</li>
               </ul>
             </section>
@@ -248,6 +249,39 @@ export default function Privacy() {
                 <p>Email: <a href={`mailto:${CONTACT_EMAIL}`} className="text-[#B8892F] hover:underline">{CONTACT_EMAIL}</a></p>
                 <p>Phone: <a href={`tel:${CONTACT_PHONE}`} className="text-[#B8892F] hover:underline">{CONTACT_PHONE}</a></p>
               </div>
+            </section>
+
+            <section id="facebook-instagram">
+              <h2 className="font-serif text-2xl font-bold text-foreground mb-4">14. Facebook and Instagram Data</h2>
+              <p>
+                A Tenant can choose to connect its Facebook Pages, linked Instagram professional accounts, and Meta
+                ad accounts to {PRODUCT} through Facebook Login. We then receive and store:
+              </p>
+              <ul className="list-disc pl-5 space-y-2 mt-3">
+                <li><strong>Connection details:</strong> The Facebook name and ID of the person who connects, the names and IDs of the Pages, Instagram accounts, and ad accounts they choose, and access tokens, which we store encrypted.</li>
+                <li><strong>Messages:</strong> Messenger and Instagram messages and attachments people send to the connected Page or account, the replies sent from {PRODUCT}, and the sender's name or username.</li>
+                <li><strong>Lead Ads:</strong> The answers people submit in the Tenant's lead forms, such as name, email, and phone number, with the ad and campaign they came from.</li>
+                <li><strong>Ads:</strong> Campaign names, status, budgets, and results, which we show to the Tenant. The Tenant can pause or resume a campaign or change its budget from {PRODUCT}.</li>
+              </ul>
+              <p className="mt-3">
+                We use this data only to provide these features to the Tenant that connected the account. If the
+                Tenant turns on AI replies, message content may be sent to our AI provider to write a reply, as
+                described in Section 5. We do not sell this data or use it for our own advertising.
+              </p>
+            </section>
+
+            <section id="data-deletion">
+              <h2 className="font-serif text-2xl font-bold text-foreground mb-4">15. How to Delete Your Data</h2>
+              <ul className="list-disc pl-5 space-y-2">
+                <li><strong>If you connected a Facebook or Instagram account:</strong> In {PRODUCT}, open Facebook &amp; Instagram and choose Disconnect. This deletes the stored access tokens and the list of connected Pages and ad accounts. You can also remove {PRODUCT} in your Facebook settings under Business Integrations.</li>
+                <li><strong>If you messaged a business or filled in its lead form:</strong> Ask that business to delete your contact, or email us with the name of the business and the name or username you used. Deleting a contact removes its conversations, messages, and lead form answers.</li>
+                <li><strong>To delete a whole {PRODUCT} account:</strong> Email us from the account's email address.</li>
+              </ul>
+              <p className="mt-3">
+                Send deletion requests to{" "}
+                <a href={`mailto:${CONTACT_EMAIL}?subject=Data%20deletion%20request`} className="text-[#B8892F] hover:underline">{CONTACT_EMAIL}</a>.
+                We will respond within 30 days. Copies in backups are removed as those backups expire.
+              </p>
             </section>
 
           </div>
