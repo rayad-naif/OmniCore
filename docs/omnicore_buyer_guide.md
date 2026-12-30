@@ -399,11 +399,12 @@ OmniCore ships with **Paddle Billing** pre-integrated.
 
 ### Plans
 
-| Plan        | Price  | Key Limits                               |
-| ----------- | ------ | ---------------------------------------- |
-| **Free**    | $0     | Platform default for new tenants         |
-| **Starter** | $29/mo | Configured via `PADDLE_STARTER_PRICE_ID` |
-| **Growth**  | $79/mo | Configured via `PADDLE_GROWTH_PRICE_ID`  |
+| Plan        | Price   | Key limits                                                                      |
+| ----------- | ------- | ------------------------------------------------------------------------------- |
+| **Free**    | $0      | Platform default for new tenants                                                |
+| **Starter** | $49/mo  | 3 team members, 1 brand, 500 conversations                                      |
+| **Growth**  | $99/mo  | Unlimited team members, 10 brands, 2,000 conversations, AI                      |
+| **Agency**  | $297/mo | Everything in Growth, white label, 10 client workspaces, invoicing and payments |
 
 ### Webhook endpoint
 
@@ -417,9 +418,8 @@ The server verifies the `Paddle-Signature` header using HMAC-SHA256.
 
 ### Changing plans / pricing
 
-1. Create new products + prices in Paddle dashboard
-2. Update `PADDLE_STARTER_PRICE_ID` and `PADDLE_GROWTH_PRICE_ID` in your `.env`
-3. Adjust feature limits per plan in `artifacts/api-server/src/lib/plansRepo.js`
+1. Open Super Admin → Billing and edit the plan. The app updates Paddle by itself.
+2. Change the same numbers in `artifacts/marketing-site/src/lib/plans.ts`, which the public pages show.
 
 ---
 

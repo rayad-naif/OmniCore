@@ -235,6 +235,7 @@ async function applyPlanFeatures(
       max_agents_allowed: number | null;
       conversation_limit: number | null;
       max_stores?: number | null;
+      max_workspaces?: number | null;
     };
   };
 
@@ -292,6 +293,9 @@ async function applyPlanFeatures(
       row.limits.max_stores ?? 1,
     ],
   );
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { syncAgencyWithPlan } = require('./lib/agencyPlan');
+  await syncAgencyWithPlan(tenantId, row.limits.max_workspaces ?? 0);
   logger.info({ tenantId, plan: plan || 'free' }, 'plan_features_applied');
 }
 

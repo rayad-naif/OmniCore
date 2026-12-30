@@ -28,6 +28,43 @@ const paddle = require('./paddleClient');
 
 const TRIAL_DAYS = 14;
 
+// The plans a new installation starts with. The super admin can change them
+// later. The marketing site shows the same numbers from its lib/plans.ts.
+// prettier-ignore
+const DEFAULT_PLANS = [
+  { slug: 'free', name: 'Free', description: 'Get started with the essentials.', cents: 0, order: 0, ai: false, smtp: false, payments: false, brands: 1, agents: 2, conversations: 100, workspaces: 0 },
+  { slug: 'starter', name: 'OmniCore Starter', description: 'For small teams that want every customer in one inbox.', cents: 4900, order: 1, ai: false, smtp: false, payments: false, brands: 1, agents: 3, conversations: 500, workspaces: 0 },
+  { slug: 'growth', name: 'OmniCore Growth', description: 'For growing teams that want AI to answer first.', cents: 9900, order: 2, ai: true, smtp: true, payments: false, brands: 10, agents: 999, conversations: 2000, workspaces: 0 },
+  { slug: 'agency', name: 'OmniCore Agency', description: 'For agencies that sell OmniCore under their own brand.', cents: 29700, order: 3, ai: true, smtp: true, payments: true, brands: 10, agents: 999, conversations: 2000, workspaces: 10 },
+];
+
+function insertDefaultPlan(p) {
+  return pool.query(
+    `INSERT INTO billing_plans
+       (slug, name, description, amount_cents, is_free, self_serve, sort_order,
+        ai_feature_enabled, smtp_feature_enabled, payments_feature_enabled,
+        max_brands_allowed, max_agents_allowed, conversation_limit, max_workspaces)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+     ON CONFLICT (slug) DO NOTHING`,
+    [
+      p.slug,
+      p.name,
+      p.description,
+      p.cents,
+      p.cents === 0,
+      p.cents > 0,
+      p.order,
+      p.ai,
+      p.smtp,
+      p.payments,
+      p.brands,
+      p.agents,
+      p.conversations,
+      p.workspaces,
+    ],
+  );
+}
+
 // ─── Schema + seed (idempotent) ──────────────────────────────────────────────
 let _ready = null;
 function ensureSchema() {
@@ -67,23 +104,41 @@ function ensureSchema() {
        ALTER TABLE billing_plans ADD COLUMN IF NOT EXISTS max_stores INTEGER NOT NULL DEFAULT 1`,
     );
 
-    // Seed defaults only when the table is empty, mirroring the previous Stripe
-    // plan definitions so existing tenants keep their expected limits.
+    // Client workspaces an agency on this plan may have; 0 = not an agency plan.
+    // The column's first appearance also marks the one-time move to the plans of
+    // January 2027, so later edits by the super admin are never overwritten.
+    const { rows: col } = await pool.query(
+      `SELECT 1 FROM information_schema.columns
+        WHERE table_schema = current_schema()
+          AND table_name = 'billing_plans' AND column_name = 'max_workspaces'`,
+    );
+    await pool.query(
+      `ALTER TABLE billing_plans ADD COLUMN IF NOT EXISTS max_workspaces INTEGER NOT NULL DEFAULT 0`,
+    );
     const { rows } = await pool.query(
       'SELECT COUNT(*)::int AS n FROM billing_plans',
     );
     if ((rows[0]?.n || 0) === 0) {
-      await pool.query(
-        `INSERT INTO billing_plans
-           (slug, name, description, amount_cents, is_free, self_serve, sort_order,
-            ai_feature_enabled, smtp_feature_enabled,
-            max_brands_allowed, max_agents_allowed, conversation_limit)
-         VALUES
-           ('free',    'Free',             'Get started with the essentials.',                 0,    true,  false, 0, false, false, 1,  2,   100),
-           ('starter', 'OmniCore Starter', 'For small teams getting started with omnichannel support.', 2900, false, true,  1, false, false, 1,  3,   500),
-           ('growth',  'OmniCore Growth',  'For scaling teams with AI deflection and automations.',     7900, false, true,  2, true,  true,  10, 999, 10000)`,
-      );
+      for (const p of DEFAULT_PLANS) await insertDefaultPlan(p);
       logger.info('billing_plans_seeded');
+    } else if (!col[0]) {
+      await insertDefaultPlan(DEFAULT_PLANS.find((p) => p.slug === 'agency'));
+      // Only where the plan still has its original price. Clearing the Paddle
+      // price makes the next checkout create one with the new amount.
+      for (const [slug, oldCents] of [
+        ['starter', 2900],
+        ['growth', 7900],
+      ]) {
+        const p = DEFAULT_PLANS.find((d) => d.slug === slug);
+        await pool.query(
+          `UPDATE billing_plans
+              SET amount_cents = $3, description = $4, conversation_limit = $5,
+                  paddle_price_id = NULL, updated_at = NOW()
+            WHERE slug = $1 AND amount_cents = $2`,
+          [slug, oldCents, p.cents, p.description, p.conversations],
+        );
+      }
+      logger.info('billing_plans_moved_to_2027');
     }
   })().catch((err) => {
     _ready = null; // allow retry on next call
@@ -124,6 +179,7 @@ function shape(r) {
       max_agents_allowed: r.max_agents_allowed,
       conversation_limit: r.conversation_limit,
       max_stores: r.max_stores ?? 1,
+      max_workspaces: r.max_workspaces ?? 0,
     },
   };
 }
@@ -247,7 +303,8 @@ async function ensurePaddlePriceId(slug) {
   }
   if (row.paddle_price_id) return row.paddle_price_id;
   const { row: synced } = await syncPlanToPaddle(row);
-  return synced.paddle_price_id || paddle.getPaddlePriceId(slug);
+  // No env fallback here: that price may not match the amount on the plan.
+  return synced.paddle_price_id || null;
 }
 
 // ─── Writes ──────────────────────────────────────────────────────────────────
@@ -296,8 +353,8 @@ async function createPlan(body) {
        (slug, name, description, amount_cents, currency, is_free, self_serve, sort_order,
         trial_days, ai_feature_enabled, smtp_feature_enabled,
         max_brands_allowed, max_agents_allowed, conversation_limit, hrms_feature_enabled,
-        payments_feature_enabled, stores_feature_enabled, max_stores)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+        payments_feature_enabled, stores_feature_enabled, max_stores, max_workspaces)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
      RETURNING *`,
     [
       slug,
@@ -318,6 +375,7 @@ async function createPlan(body) {
       !!body.payments_feature_enabled,
       !!body.stores_feature_enabled,
       Math.max(0, normInt(body.max_stores) ?? 1),
+      normInt(body.max_workspaces) ?? 0,
     ],
   );
 
@@ -363,6 +421,8 @@ async function updatePlan(id, body) {
     next.stores_feature_enabled = !!body.stores_feature_enabled;
   if (body.max_stores !== undefined)
     next.max_stores = Math.max(0, normInt(body.max_stores) ?? 1);
+  if (body.max_workspaces !== undefined)
+    next.max_workspaces = normInt(body.max_workspaces) ?? 0;
   if (body.max_brands_allowed !== undefined)
     next.max_brands_allowed = normInt(body.max_brands_allowed);
   if (body.max_agents_allowed !== undefined)
@@ -383,7 +443,8 @@ async function updatePlan(id, body) {
        ai_feature_enabled = $9, smtp_feature_enabled = $10,
        max_brands_allowed = $11, max_agents_allowed = $12, conversation_limit = $13,
        hrms_feature_enabled = $15, payments_feature_enabled = $16,
-       stores_feature_enabled = $17, max_stores = $18, updated_at = NOW()
+       stores_feature_enabled = $17, max_stores = $18, max_workspaces = $19,
+       updated_at = NOW()
      WHERE id = $14 RETURNING *`,
     [
       next.name,
@@ -404,6 +465,7 @@ async function updatePlan(id, body) {
       Boolean(next.payments_feature_enabled),
       Boolean(next.stores_feature_enabled),
       next.max_stores ?? 1,
+      next.max_workspaces ?? 0,
     ],
   );
 
@@ -471,6 +533,7 @@ async function deletePlan(id) {
 }
 
 module.exports = {
+  DEFAULT_PLANS,
   ensureSchema,
   listPlans,
   listSelfServePlans,
