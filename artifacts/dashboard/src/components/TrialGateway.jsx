@@ -216,7 +216,7 @@ export default function TrialGateway({
             <strong style={{ color: '#64748b' }}>{plan || 'Trial'}</strong>
             &nbsp;·&nbsp;Contact{' '}
             <a
-              href="mailto:atelier@irofficial.com"
+              href="mailto:malikrayad110@gmail.com"
               style={{ color: '#7c3aed' }}
             >
               support

@@ -117,8 +117,8 @@ export default function CheckoutSuccess() {
 
         <p className="text-xs text-muted-foreground mt-8">
           Questions? Email us at{" "}
-          <a href="mailto:atelier@irofficial.com" className="text-[#B8892F] hover:underline">
-            atelier@irofficial.com
+          <a href="mailto:malikrayad110@gmail.com" className="text-[#B8892F] hover:underline">
+            malikrayad110@gmail.com
           </a>
         </p>
       </motion.div>

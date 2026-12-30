@@ -6,9 +6,9 @@ const LAST_UPDATED = "December 30, 2026";
 const COMPANY = "IR Atelier (Idylle Radieuse)";
 const PRODUCT = "OmniCore";
 const OWNER = "Rayad Haider Farooqi";
-const CONTACT_EMAIL = "atelier@irofficial.com";
+const CONTACT_EMAIL = "malikrayad110@gmail.com";
 const CONTACT_PHONE = "+923294816780";
-const DPA_EMAIL = "atelier@irofficial.com";
+const DPA_EMAIL = "malikrayad110@gmail.com";
 
 export default function Privacy() {
   return (
