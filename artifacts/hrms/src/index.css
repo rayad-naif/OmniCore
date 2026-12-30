@@ -235,6 +235,9 @@
     color: #0f172a !important;
   }
 
+  /* Page titles sit directly on the light page background. */
+  html:not(.dark) main h1.text-white { color: #0f172a !important; }
+
   html:not(.dark) .text-slate-300 { color: #475569 !important; }
   html:not(.dark) .text-slate-400 { color: #64748b !important; }
   html:not(.dark) .text-slate-500 { color: #64748b !important; }
